@@ -1,16 +1,15 @@
-# Dashboard: presence and activity (v0, synthetic data)
+# Dashboard: presence and activity (outline for review)
 
 Single self-contained HTML page (Hebrew, RTL, plain SVG, no dependencies). All analysis runs in the
 browser, so every filter (date range + every field of the MK table: party, coalition/opposition,
 gender, age, cabinet, seniority, origin, specific MKs) drives every view.
 
-**Data is synthetic** until the presence poller has collected real history. Names and parties are
-fictional on purpose. The generator writes CSVs shaped like the planned flat views
-(`mk_profile`, `presence`, `action`) so the switch to real data is a loader change, not a redesign.
+Built on the three tables: real MK profiles (`data/mk_profile/`), synthetic presence and actions
+(`data/synthetic/`). Every column of the MK table is a filter (categorical as multi-select, numeric as from–to).
 
 ```bash
-python3 dashboard/generate_sample_data.py   # -> dashboard/sample_data/*.csv + sample.json
-python3 dashboard/build_dashboard.py        # -> dashboard/dist/index.html (data inlined)
+python3 data/synthetic/generate_tables.py        # -> data/synthetic/out/{mks,presence,actions}.csv
+python3 dashboard/build_from_tables.py           # -> dashboard/dist/index.html (data inlined)
 ```
 
 ## Views
@@ -27,6 +26,6 @@ python3 dashboard/build_dashboard.py        # -> dashboard/dist/index.html (data
 - Sitting day = a day on which at least one MK was in the building.
 - Action weights (vote 1, plenum speech 3, committee 2, query 5, bill 10) are a first guess, editable in the UI.
 - Bubble size: "average daily presence" read as average hours on days the MK came in (otherwise it duplicates X).
-- Colour by party folds parties 8+ into "other" (8 distinguishable colours max).
-- Recess dates in the sample are approximate.
+- Any dimension with more than 8 values folds values 8+ into "אחר" (8 distinguishable colours max).
+- Default filter: serving MKs only (the 11 resigned ministers are in presence but have no MK actions).
 - Presence = inside the building, not the plenum hall.

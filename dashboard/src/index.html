@@ -91,7 +91,7 @@ details.tbl>summary{cursor:pointer;color:var(--accent);font-size:12px}
   <h1>נוכחות ופעילות חברי הכנסת</h1>
   <p class="sub">דפוסי נוכחות שעתיים, יומיים, שבועיים וחודשיים · מדד פעילות · אשכולות · אנומליות</p>
 </header>
-<div class="banner" id="banner"><b>נתונים סינתטיים.</b> כל המספרים בדף הם נתוני דוגמה מומצאים (שמות ח״כים ומפלגות בדויים), עד שיצטבר מספיק היסטוריית נוכחות אמיתית מהפולר. נוכחות = בתוך בניין הכנסת, לא במליאה.</div>
+<div class="banner" id="banner"><b>נוכחות ופעולות סינתטיות.</b> פרטי חברי הכנסת אמיתיים, אבל כל נתוני הנוכחות והפעולות בדף מומצאים (דפוסים שהוקצו באקראי) ואינם מעידים על אף ח״כ, עד שיצטבר מידע אמיתי מהפולר ומה-API. נוכחות = בתוך בניין הכנסת, לא במליאה.</div>
 
 <div class="filters" id="filters"></div>
 <nav>
@@ -110,7 +110,7 @@ details.tbl>summary{cursor:pointer;color:var(--accent);font-size:12px}
     <h2>דפוסי זמן</h2>
     <div class="controls">
       <label class="f">פלח לפי<select id="segBy"></select></label>
-      <label class="f">רזולוציה לציר הזמן<select id="gran"><option value="day">יומי</option><option value="week" selected>שבועי</option><option value="month">חודשי</option></select></label>
+      <label class="f">רזולוציה לציר הזמן<select id="gran"><option value="day" selected>יומי</option><option value="week">שבועי</option><option value="month">חודשי</option></select></label>
     </div>
     <div class="legend" id="segLegend"></div>
     <div class="row">
@@ -119,7 +119,7 @@ details.tbl>summary{cursor:pointer;color:var(--accent);font-size:12px}
     </div>
     <div class="row" style="margin-top:16px">
       <div><h3>מפת חום: יום × שעה (% מהח״כים הנבחרים בבניין)</h3><div class="chart" id="heatChart"></div></div>
-      <div><h3 id="tsTitle">לאורך זמן: ממוצע שעות נוכחות לח״כ ליום כנס</h3><div class="chart" id="tsChart"></div><p class="note">אזורים מוצללים = פגרה <span class="guess">תאריכי פגרה משוערים</span></p></div>
+      <div><h3 id="tsTitle">לאורך זמן: ממוצע שעות נוכחות לח״כ ליום כנס</h3><div class="chart" id="tsChart"></div><p class="note" id="recessNote">אזורים מוצללים = פגרה</p></div>
     </div>
   </section>
 
@@ -191,7 +191,7 @@ async function loadData(){
   throw new Error('sample.json not found');
 }
 const HEB_WD = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
-const FIELD_LABEL = {mk_name:'שם', party:'מפלגה', gender:'מגדר', age:'גיל', coalition:'קואליציה/אופוזיציה', cabinet:'שר/ה בממשלה', seniority_terms:'ותק (קדנציות)', origin:'מוצא'};
+let FIELD_LABEL = {mk_name:'שם'};
 const SLOTS = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmt = (x,d=1) => (x==null||isNaN(x)) ? '–' : x.toLocaleString('he-IL',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -204,7 +204,9 @@ function prepare(){
   N = D.mks.length; DAYS = D.days; T = D.action_types.length;
   START = new Date(D.start + 'T00:00:00');
   MK = D.mks.map((row,i) => { const o = {i}; D.fields.forEach((f,j)=>o[f]=row[j]); return o; });
+  (D.filters||[]).forEach(([k,l])=>FIELD_LABEL[k]=l);
   MK.forEach(m => {
+    m.sy_band = m.seniority_years<1?'פחות משנה':m.seniority_years<5?'1–5 שנים':m.seniority_years<10?'5–10 שנים':'10+ שנים';
     m.age_band = m.age<40?'עד 39':m.age<50?'40–49':m.age<60?'50–59':m.age<70?'60–69':'70+';
     m.sen_band = m.seniority_terms===1?'קדנציה ראשונה':m.seniority_terms===2?'2 קדנציות':m.seniority_terms<=4?'3–4 קדנציות':'5+ קדנציות';
   });
@@ -226,45 +228,44 @@ const iso = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'
 const dayOf = s => Math.round((new Date(s+'T00:00:00') - START)/864e5);
 
 // ---------- segments (dimensions from the MK table) ----------
-const SEGS = {
-  none:{label:'ללא פילוח', key:()=> 'כל הנבחרים'},
-  coalition:{label:'קואליציה / אופוזיציה', key:m=>m.coalition},
-  party:{label:'מפלגה', key:m=>m.party},
-  gender:{label:'מגדר', key:m=>m.gender},
-  cabinet:{label:'שר/ה בממשלה', key:m=>m.cabinet},
-  age_band:{label:'קבוצת גיל', key:m=>m.age_band},
-  sen_band:{label:'ותק', key:m=>m.sen_band},
-  origin:{label:'מוצא', key:m=>m.origin},
-};
+let SEGS = {none:{label:'ללא פילוח', key:()=> 'כל הנבחרים'}};
+function buildSegs(){
+  (D.filters||[]).forEach(([k,l,t])=>{ if(t==='cat' && k!=='residence' && k!=='is_current_mk') SEGS[k]={label:l, key:m=>m[k]}; });
+  SEGS.age_band={label:'קבוצת גיל', key:m=>m.age_band};
+  SEGS.sen_band={label:'ותק (כנסות)', key:m=>m.sen_band};
+  SEGS.sy_band={label:'ותק (שנים)', key:m=>m.sy_band};
+}
 // Fixed colour per category value: colour follows the entity, never its rank.
 let SEG_ORDER = {};
 function segValues(seg){
   if (seg==='none') return ['כל הנבחרים'];
   if (seg==='age_band') return ['עד 39','40–49','50–59','60–69','70+'];
   if (seg==='sen_band') return ['קדנציה ראשונה','2 קדנציות','3–4 קדנציות','5+ קדנציות'];
-  const cnt = {}; MK.forEach(m=>{const k=SEGS[seg].key(m); cnt[k]=(cnt[k]||0)+1;});
+  if (seg==='sy_band') return ['פחות משנה','1–5 שנים','5–10 שנים','10+ שנים'];
+  const key = SEGS[seg]? SEGS[seg].key : (m=>m[seg]);
+  const cnt = {}; MK.forEach(m=>{const k=key(m); cnt[k]=(cnt[k]||0)+1;});
   return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a] || a.localeCompare(b,'he'));
 }
 function segColor(seg, val){
   const order = SEG_ORDER[seg]; const i = order.indexOf(val);
-  if (seg==='party' && i>=7) return css('--other');   // fold parties 8+ into "אחר"
+  if (order.length>8 && i>=7) return css('--other');   // fold values 8+ into "אחר"
   return i<0 ? css('--other') : css(SLOTS[i%8]);
 }
 function segGroupKey(seg, m){
   const v = SEGS[seg].key(m);
-  if (seg==='party' && SEG_ORDER.party.indexOf(v)>=7) return 'מפלגות אחרות';
+  if (SEG_ORDER[seg].length>8 && SEG_ORDER[seg].indexOf(v)>=7) return 'אחר';
   return v;
 }
 function segGroupList(seg){
   const vals = SEG_ORDER[seg].slice();
-  if (seg==='party' && vals.length>7) return vals.slice(0,7).concat(['מפלגות אחרות']);
+  if (vals.length>8) return vals.slice(0,7).concat(['אחר']);
   return vals;
 }
-function segGroupColor(seg, g){ return g==='מפלגות אחרות' ? css('--other') : segColor(seg,g); }
+function segGroupColor(seg, g){ return g==='אחר' ? css('--other') : segColor(seg,g); }
 
 // ---------- filters ----------
-const CAT_FILTERS = ['party','coalition','gender','cabinet','origin'];
-const F = {cat:{}, mks:new Set(), ageMin:null, ageMax:null, senMin:null, senMax:null, d0:0, d1:0};
+let CAT_FILTERS = [], NUM_FILTERS = [];
+const F = {cat:{}, num:{}, mks:new Set(), d0:0, d1:0};
 
 function buildFilters(){
   const box = document.getElementById('filters');
@@ -274,11 +275,13 @@ function buildFilters(){
   const presets = document.createElement('label'); presets.className='f';
   presets.innerHTML = `טווח מהיר<select id="preset"><option value="">—</option><option value="30">30 יום אחרונים</option><option value="90">90 יום אחרונים</option><option value="all">כל התקופה</option></select>`;
   box.append(presets);
-  CAT_FILTERS.forEach(f => box.append(makeDD(f, FIELD_LABEL[f], segValues(f), F.cat[f])));
-  const rng = (lbl,a,b,min,max) => { const l=document.createElement('label'); l.className='f'; l.innerHTML=`${lbl}<span style="display:flex;gap:4px"><input type="number" id="${a}" min="${min}" max="${max}" placeholder="${min}"><input type="number" id="${b}" min="${min}" max="${max}" placeholder="${max}"></span>`; return l; };
-  const ages = MK.map(m=>m.age), sens = MK.map(m=>m.seniority_terms);
-  box.append(rng('גיל (מ–עד)','ageMin','ageMax',Math.min(...ages),Math.max(...ages)));
-  box.append(rng('ותק בקדנציות (מ–עד)','senMin','senMax',Math.min(...sens),Math.max(...sens)));
+  (D.filters||[]).forEach(([k,l,t])=>{
+    if (t==='cat') box.append(makeDD(k, l, segValues(k), F.cat[k]));
+    else { const vals=MK.map(m=>m[k]), mn=Math.min(...vals), mx=Math.max(...vals), cur=F.num[k]||{};
+      const lab=document.createElement('label'); lab.className='f';
+      lab.innerHTML=`${esc(l)} (מ–עד)<span style="display:flex;gap:4px"><input type="number" step="any" data-num="${k}" data-end="min" placeholder="${mn}" value="${cur.min??''}"><input type="number" step="any" data-num="${k}" data-end="max" placeholder="${mx}" value="${cur.max??''}"></span>`;
+      box.append(lab); }
+  });
   box.append(makeMkDD());
   const reset = document.createElement('button'); reset.textContent='איפוס'; reset.onclick=()=>{ initFilterState(); buildFilters(); update(); };
   box.append(reset);
@@ -303,7 +306,8 @@ function makeMkDD(){
   return d;
 }
 function filterMkList(q){ document.querySelectorAll('#mkdd label[data-name]').forEach(l=> l.style.display = l.dataset.name.includes(q)||l.textContent.includes(q) ? '' : 'none'); }
-function initFilterState(){ F.cat={}; F.mks=new Set(); F.ageMin=F.ageMax=F.senMin=F.senMax=null; F.d0=0; F.d1=DAYS-1; }
+function initFilterState(){ F.cat={}; F.num={}; F.mks=new Set(); F.d0=0; F.d1=DAYS-1;
+  if (MK.some(m=>m.is_current_mk==='לא')) F.cat.is_current_mk=new Set(['כן']); }  // default: serving MKs only
 function onFilterChange(e){
   const t = e.target;
   if (t.id==='preset'){
@@ -312,8 +316,8 @@ function onFilterChange(e){
   } else if (t.id==='d0'||t.id==='d1'){
     const v = Math.max(0,Math.min(DAYS-1,dayOf(t.value))); if (!isNaN(v)) F[t.id]=v;
     if (F.d0>F.d1) [F.d0,F.d1]=[F.d1,F.d0];
-  } else if (['ageMin','ageMax','senMin','senMax'].includes(t.id)){
-    F[t.id] = t.value===''?null:+t.value;
+  } else if (t.dataset && t.dataset.num){
+    const k=t.dataset.num; F.num[k]=F.num[k]||{}; F.num[k][t.dataset.end] = t.value===''?undefined:+t.value;
   } else if (t.dataset && t.dataset.mk!==undefined){
     F.mks = new Set([...document.querySelectorAll('#mkdd input[data-mk]:checked')].map(c=>+c.dataset.mk));
     document.querySelector('#mkdd>summary').textContent = 'חברי כנסת: '+(F.mks.size? F.mks.size+' נבחרו':'הכל');
@@ -328,10 +332,7 @@ function onFilterChange(e){
 function selectedMKs(){
   return MK.filter(m => {
     for (const f of CAT_FILTERS) if (F.cat[f] && !F.cat[f].has(m[f])) return false;
-    if (F.ageMin!=null && m.age<F.ageMin) return false;
-    if (F.ageMax!=null && m.age>F.ageMax) return false;
-    if (F.senMin!=null && m.seniority_terms<F.senMin) return false;
-    if (F.senMax!=null && m.seniority_terms>F.senMax) return false;
+    for (const k in F.num){ const r=F.num[k]; if (r.min!=null && m[k]<r.min) return false; if (r.max!=null && m[k]>r.max) return false; }
     if (F.mks.size && !F.mks.has(m.i)) return false;
     return true;
   });
@@ -383,7 +384,7 @@ function svgEl(tag, attrs={}, parent){ const e=document.createElementNS('http://
 function niceMax(v){ if(v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); const n=v/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }
 function frame(el, h, m){ el.innerHTML=''; const w=Math.max(300, el.clientWidth||600); const svg=svgEl('svg',{width:w,height:h,viewBox:`0 0 ${w} ${h}`,direction:'ltr'}); el.appendChild(svg); return {svg,w,h,iw:w-m.l-m.r,ih:h-m.t-m.b,m}; }
 function yAxis(f, max, ticks, fmtY){
-  if (!ticks){ const lead=max/Math.pow(10,Math.floor(Math.log10(max))); ticks = (lead===2.5||lead===5||lead===10)?5:4; }
+  if (!ticks){ const lead=max/Math.pow(10,Math.floor(Math.log10(max))); ticks = (lead===2)?4:5; }
   if (!fmtY){ const step=max/ticks; fmtY = v=>fmt(v, step<1?(step<0.1?2:1):0); }
   const g=svgEl('g',{},f.svg);
   for(let i=0;i<=ticks;i++){ const v=max*i/ticks, y=f.m.t+f.ih-f.ih*i/ticks;
@@ -427,7 +428,8 @@ function barH(el, rows, opt={}){
   const rh=opt.rh||20, lw=opt.lw||150;
   const f=frame(el, rows.length*rh+30, {t:6,r:56,b:22,l:lw});
   const max=opt.max||niceMax(Math.max(1e-9,...rows.map(r=>r.value)));
-  for(let i=0;i<=4;i++){ const x=f.m.l+f.iw*i/4; svgEl('line',{x1:x,x2:x,y1:f.m.t,y2:f.m.t+rows.length*rh,stroke:i?css('--grid'):css('--axis')},f.svg); const t=svgEl('text',{x,y:f.h-6,'text-anchor':'middle'},f.svg); t.textContent=(opt.fmtX||fmt)(max*i/4); }
+  const lead=max/Math.pow(10,Math.floor(Math.log10(max))), nt=lead===2?4:5;
+  for(let i=0;i<=nt;i++){ const x=f.m.l+f.iw*i/nt; svgEl('line',{x1:x,x2:x,y1:f.m.t,y2:f.m.t+rows.length*rh,stroke:i?css('--grid'):css('--axis')},f.svg); const t=svgEl('text',{x,y:f.h-6,'text-anchor':'middle'},f.svg); t.textContent=(opt.fmtX||fmt)(max*i/nt); }
   rows.forEach((r,i)=>{ const y=f.m.t+i*rh+3, w=f.iw*r.value/max;
     const lab=svgEl('text',{x:f.m.l-6,y:y+rh/2+1,'text-anchor':'end',class:'lbl'},f.svg); lab.textContent=r.label;
     const p=svgEl('path',{d:roundRight(f.m.l,y,w,rh-6),fill:r.color||css('--s1')},f.svg);
@@ -515,7 +517,7 @@ function renderRanking(){
   const seg=document.getElementById('segBy').value;
   const top=S.stats.slice().sort((a,b)=>b.avgDaily-a.avgDaily).slice(0,20);
   barH(document.getElementById('topChart'), top.map(s=>({label:s.m.mk_name+' · '+s.m.party, value:s.avgDaily, color: seg==='none'? css('--s1') : segColor(seg, SEGS[seg].key(s.m)),
-    tip:`<b>${esc(s.m.mk_name)}</b><div>${esc(s.m.party)} · ${esc(s.m.coalition)}</div><div>${fmt(s.avgDaily)} שעות ליום כנס</div><div>${fmt(s.avgOnDays)} שעות ביום הגעה · ${s.daysPresent} ימי הגעה</div>`})), {lw:150, fmtV:v=>fmt(v)});
+    tip:`<b>${esc(s.m.mk_name)}</b><div>${esc(s.m.party_full||s.m.party)} · ${esc(s.m.coalition)}</div><div>${fmt(s.avgDaily)} שעות ליום כנס</div><div>${fmt(s.avgOnDays)} שעות ביום הגעה · ${s.daysPresent} ימי הגעה</div>`})), {lw:150, fmtV:v=>fmt(v)});
   const {list,by}=groups();
   document.getElementById('segAvgTitle').textContent = 'ממוצע שעות ליום כנס לפי '+SEGS[seg].label;
   barH(document.getElementById('segAvgChart'), list.map(g=>{ const a=by.get(g); return {label:g, value:a.reduce((x,s)=>x+s.avgDaily,0)/a.length, color:segGroupColor(seg,g), tip:`<b>${esc(g)}</b><div>${a.length} ח״כים</div><div>ממוצע ${fmt(a.reduce((x,s)=>x+s.avgDaily,0)/a.length)} שעות ליום כנס</div>`}; }), {lw:130});
@@ -551,13 +553,13 @@ function renderBubble(){
   corner(f.m.l+4,f.m.t+12,'start','פעילים מרחוק'); corner(f.m.l+4,f.m.t+f.ih-6,'start','נעדרים');
   const qc=QUAD_COL(); let colorOf, leg;
   if (mode==='coalition'){ colorOf=s=>segColor('coalition',s.m.coalition); leg=SEG_ORDER.coalition.map(v=>[v,segColor('coalition',v)]); }
-  else if (mode==='party'){ colorOf=s=>segColor('party',s.m.party); leg=SEG_ORDER.party.slice(0,7).map(v=>[v,segColor('party',v)]).concat(SEG_ORDER.party.length>7?[['מפלגות אחרות',css('--other')]]:[]); }
+  else if (mode==='party'){ colorOf=s=>segColor('party',s.m.party); leg=segGroupList('party').map(v=>[v,segGroupColor('party',v)]); }
   else if (mode==='quad'){ colorOf=s=>qc[s.quad]; leg=QUADS.map(q=>[q,qc[q]]); }
   else { colorOf=s=>highlighted.has(s.m.i)? css('--s2') : css('--s1'); leg=[['ח״כ',css('--s1')],['מודגש (לחיצה)',css('--s2')]]; }
   legend(document.getElementById('bubbleLegend'), leg);
   const sorted=st.slice().sort((a,b)=>b.avgOnDays-a.avgOnDays);
   sorted.forEach(s=>{ const c=svgEl('circle',{cx:X(s.hours),cy:Y(s[yk]),r:R(s.avgOnDays),fill:colorOf(s),'fill-opacity':.75,stroke:css('--surface'),'stroke-width':1.5,style:'cursor:pointer'},f.svg);
-    c.addEventListener('mousemove',ev=>showTip(`<b>${esc(s.m.mk_name)}</b><div>${esc(s.m.party)} · ${esc(s.m.coalition)}</div><div>שעות: <b>${fmt0(s.hours)}</b> · פעולות: <b>${fmt0(s.nAct)}</b> (משוקלל ${fmt0(s.wAct)})</div><div>ממוצע ביום הגעה: ${fmt(s.avgOnDays)} ש׳</div><div>מדד: <b>${fmt0(s.index)}</b> · ${esc(s.quad)}</div>`,ev));
+    c.addEventListener('mousemove',ev=>showTip(`<b>${esc(s.m.mk_name)}</b><div>${esc(s.m.party_full||s.m.party)} · ${esc(s.m.coalition)}</div><div>שעות: <b>${fmt0(s.hours)}</b> · פעולות: <b>${fmt0(s.nAct)}</b> (משוקלל ${fmt0(s.wAct)})</div><div>ממוצע ביום הגעה: ${fmt(s.avgOnDays)} ש׳</div><div>מדד: <b>${fmt0(s.index)}</b> · ${esc(s.quad)}</div>`,ev));
     c.addEventListener('mouseleave',hideTip);
     c.addEventListener('click',()=>{ highlighted.has(s.m.i)?highlighted.delete(s.m.i):highlighted.add(s.m.i); renderBubble(); }); });
   // direct labels: highlighted + the 3 most extreme in each corner-ish direction
@@ -685,8 +687,10 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
 new MutationObserver(()=>{ if(D) update(); }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 (async()=>{
   D = await loadData(); prepare();
-  Object.keys(SEGS).forEach(k=>SEG_ORDER[k]=segValues(k));
+  buildSegs(); CAT_FILTERS=(D.filters||[]).filter(f=>f[2]==='cat').map(f=>f[0]);
+  Object.keys(SEGS).concat(CAT_FILTERS).forEach(k=>SEG_ORDER[k]=segValues(k));
   if (!D.synthetic) document.getElementById('banner').style.display='none';
+  if (!D.recess.length) document.getElementById('recessNote').style.display='none';
   const segSel=document.getElementById('segBy'); segSel.innerHTML=Object.entries(SEGS).map(([k,v])=>`<option value="${k}" ${k==='coalition'?'selected':''}>${v.label}</option>`).join('');
   segSel.onchange=()=>{renderPatterns();renderRanking();};
   document.getElementById('gran').onchange=()=>renderPatterns();
