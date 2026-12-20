@@ -1,0 +1,73 @@
+# Knesset presence collector.
+# Every hour a job polls the presence API every 5 minutes for ~55 minutes,
+# then commits the raw snapshots to the `presence-data` branch.
+# A single long job per hour is more reliable than a 5-minute cron, which
+# GitHub often delays or skips.
+name: presence-collector
+
+on:
+  schedule:
+    - cron: "3 * * * *"   # schedules run only from the default branch
+  workflow_dispatch:
+  push:                   # smoke test: one poll, nothing committed
+    branches: ["claude/project-thread-lfc3te"]
+    paths: ["collector/**", ".github/workflows/presence.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: presence-collector
+  cancel-in-progress: false
+
+jobs:
+  smoke-test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python collector/presence_poller.py --once --data-dir /tmp/presence
+      - name: Show result
+        run: |
+          head -c 600 /tmp/presence/raw/presence/*.jsonl; echo
+          ls -la /tmp/presence/raw/roster/ || true
+          # fail the smoke test if the poll recorded an error
+          ! grep -q '"error"' /tmp/presence/raw/presence/*.jsonl
+
+  collect:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Check out data branch
+        run: |
+          git config user.name "presence-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin presence-data; then
+            git fetch origin presence-data
+            git worktree add data-branch presence-data
+          else
+            git worktree add --detach data-branch
+            cd data-branch && git checkout --orphan presence-data && git rm -rfq . && cd ..
+          fi
+      - name: Poll for ~55 minutes
+        run: python collector/presence_poller.py --duration 3300 --data-dir data-branch
+      - name: Commit snapshots
+        if: always()
+        working-directory: data-branch
+        run: |
+          git add -A
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -qm "presence snapshots $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git push origin presence-data && exit 0
+            git pull --rebase origin presence-data || true
+            sleep $((i * 5))
+          done
+          exit 1
