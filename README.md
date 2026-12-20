@@ -20,6 +20,8 @@ TEST_DATABASE_URL=postgresql://... python -m pytest   # plus Postgres integratio
 
 ## Presence, actions and the three analyst tables
 
+All tables and views join on `mk_id` (= `KNS_Person.PersonID`, primary key of `mk`). Example queries: `docs/sample_queries.sql`.
+
 ```bash
 docker compose up -d                                   # local Postgres 16 (optional)
 export DATABASE_URL=postgresql://knesset:knesset@localhost:5432/knesset
