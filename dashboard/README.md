@@ -1,31 +1,27 @@
-# Dashboard: presence and activity (outline for review)
+# Dashboard: presence and activity of Knesset 26 MKs
 
-Single self-contained HTML page (Hebrew, RTL, plain SVG, no dependencies). All analysis runs in the
-browser, so every filter (date range + every field of the MK table: party, coalition/opposition,
-gender, age, cabinet, seniority, origin, specific MKs) drives every view.
+One self-contained HTML page (Hebrew, RTL, plain SVG + JS, no chart library). All analysis runs in the
+browser, so every filter (date range + every column of the MK table) drives every view.
 
-Built on the three tables: real MK profiles (`data/mk_profile/`), synthetic presence and actions
-(`data/synthetic/`). Every column of the MK table is a filter (categorical as multi-select, numeric as from–to).
+Two datasets, switchable in the header:
+- **נתוני אמת**: real presence from the collector (`presence-data` branch). Actions are still **synthetic**
+  (generated only while each MK was really in the building) until the votes / queries / committee loaders exist.
+- **דמו סינתטי**: the synthetic tables from `data/synthetic/` (5 weeks), to see the analyses with enough history.
 
 ```bash
-python3 data/synthetic/generate_tables.py        # -> data/synthetic/out/{mks,presence,actions}.csv
-python3 dashboard/build_from_tables.py           # -> dashboard/dist/index.html (data inlined)
+git worktree add presence-data origin/presence-data      # or git -C presence-data pull
+python3 data/synthetic/generate_tables.py                # demo tables
+python3 dashboard/fetch_logos.py                         # party logos (needs upload.wikimedia.org)
+python3 dashboard/build.py                               # -> dashboard/dist/index.html (+ data.json)
 ```
 
-## Views
-| Section | What it shows |
-|---|---|
-| סקירה | KPIs for the filtered MKs and date range |
-| דפוסי זמן | hour-of-day profile, weekday bars, weekday×hour heatmap, daily/weekly/monthly series with recess shading; segment by any MK dimension |
-| דירוג שעות | top 20 by average hours per sitting day, and average per segment |
-| מדד פעילות | index = w·percentile(hours) + (1−w)·percentile(weighted actions); quadrants: active / dormant (present, little activity) / remote-active / absent; bubble chart X=hours, Y=actions, colour by coalition / party / MK / quadrant, size = average hours on days present |
-| אשכולות | k-means (k-means++, 12 restarts) on hourly + weekday presence shares, daily volume and actions per hour, z-scored; elbow chart, per-cluster hourly profile and auto-described traits |
-| אנומליות | share of each MK's presence in "quiet slots" (day-hour where < X% of filtered MKs were in), plus a loneliness score |
+Sections: presence trend (hour/day/week/month × any dimension), recurring patterns (hour, weekday, heatmap),
+ranking, presence-vs-actions bubble chart (party logos) with an activity index, k-means clusters on a PCA map
+(feature groups selectable, incl. age and party), co-presence network, off-hours anomalies.
 
-## Definitions and guesses (to confirm)
+Method notes
 - Sitting day = a day on which at least one MK was in the building.
-- Action weights (vote 1, plenum speech 3, committee 2, query 5, bill 10) are a first guess, editable in the UI.
-- Bubble size: "average daily presence" read as average hours on days the MK came in (otherwise it duplicates X).
-- Any dimension with more than 8 values folds values 8+ into "אחר" (8 distinguishable colours max).
-- Default filter: serving MKs only (the 11 resigned ministers are in presence but have no MK actions).
-- Presence = inside the building, not the plenum hall.
+- Activity index = w·percentile(hours) + (1−w)·percentile(weighted actions); quadrants by medians.
+- Ties: for each pair, share of arrivals/departures within N minutes on shared days, tested (binomial z)
+  against the same two MKs on *different* days, so shared routine alone does not count. Needs ≥5 shared days.
+- Off-hours: share of an MK's minutes in day-hours when fewer than X% of the filtered MKs were in.

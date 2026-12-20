@@ -7,3 +7,4 @@ dashboard/sample_data/
 dashboard/dist/
 data/synthetic/out/
 *.egg-info/
+presence-data/
