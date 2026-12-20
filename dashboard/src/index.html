@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד נוכחות ופעילות חברי כנסת</title>
+<meta name="claude:search" content="Hebrew right-to-left dashboard of parliament members' building presence and activity on synthetic sample data. Filter by party, coalition, gender, age, cabinet, seniority and origin; view hourly, weekly and monthly presence patterns, a presence-versus-actions bubble chart, an activity index, k-means behaviour clusters and off-hours anomalies.">
 <style>
 :root{
   color-scheme: light;
@@ -13,13 +14,20 @@
   --seq0:#f1f6fd; --seq1:#cce3fd; --seq2:#84b9f3; --seq3:#338ced; --seq4:#1b64be; --seq5:#0e3d7e;
 }
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:where(:not([data-theme="light"])){
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
     --border:rgba(255,255,255,.10); --accent:#338ced; --warn-bg:#3a2e0a; --warn-ink:#f5d78a;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --other:#6a6a6a;
     --seq0:#1d2633; --seq1:#0e3d7e; --seq2:#1757ac; --seq3:#2370cd; --seq4:#519ced; --seq5:#9dc8f7;
   }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --accent:#338ced; --warn-bg:#3a2e0a; --warn-ink:#f5d78a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263; --other:#6a6a6a;
+    --seq0:#1d2633; --seq1:#0e3d7e; --seq2:#1757ac; --seq3:#2370cd; --seq4:#519ced; --seq5:#9dc8f7;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
@@ -179,7 +187,8 @@ details.tbl>summary{cursor:pointer;color:var(--accent);font-size:12px}
 async function loadData(){
   const raw = document.getElementById('data').textContent.trim();
   if (raw && !raw.startsWith('/*')) return JSON.parse(raw);
-  const r = await fetch('../sample_data/sample.json'); return r.json();
+  for (const u of ['sample.json','../sample_data/sample.json']){ try { const r = await fetch(u); if (r.ok) return r.json(); } catch(e){} }
+  throw new Error('sample.json not found');
 }
 const HEB_WD = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const FIELD_LABEL = {mk_name:'שם', party:'מפלגה', gender:'מגדר', age:'גיל', coalition:'קואליציה/אופוזיציה', cabinet:'שר/ה בממשלה', seniority_terms:'ותק (קדנציות)', origin:'מוצא'};
@@ -673,6 +682,7 @@ function renderAnomalies(){
 function update(){ compute(); renderKPIs(); renderPatterns(); renderRanking(); renderActivity(); renderClusters(); renderAnomalies(); }
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(update,200);});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
+new MutationObserver(()=>{ if(D) update(); }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 (async()=>{
   D = await loadData(); prepare();
   Object.keys(SEGS).forEach(k=>SEG_ORDER[k]=segValues(k));
