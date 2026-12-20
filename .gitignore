@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .env
 .pytest_cache/
+dashboard/sample_data/
+dashboard/dist/
