@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 dashboard/sample_data/
 dashboard/dist/
+data/synthetic/out/
