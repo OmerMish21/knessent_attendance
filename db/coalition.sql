@@ -1,0 +1,4 @@
+-- Coalition / opposition is not available in the Knesset OData API.
+-- Curate it here and run after load_members (the loader never overwrites is_coalition).
+-- Fill in the faction ids of the current coalition (see: SELECT faction_id, name FROM faction WHERE is_current;)
+-- UPDATE faction SET is_coalition = (faction_id IN (/* coalition faction ids */)) WHERE knesset_num = 26;
