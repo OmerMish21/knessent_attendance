@@ -1,0 +1,302 @@
+{
+ "KNS_KnessetDates": [
+  {
+   "KnessetDateID": 169,
+   "KnessetNum": 26,
+   "Name": "העשרים ושש",
+   "Assembly": 1,
+   "Plenum": 1,
+   "PlenumStart": "2026-11-10T00:00:00",
+   "PlenumFinish": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-08-17T15:49:29.313"
+  }
+ ],
+ "KNS_Faction": [
+  {
+   "FactionID": 1113,
+   "Name": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+   "KnessetNum": 26,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "FactionID": 1114,
+   "Name": "הציונות הדתית",
+   "KnessetNum": 26,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "FactionID": 1119,
+   "Name": "ישראל ביתנו בראשות אביגדור ליברמן",
+   "KnessetNum": 26,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "FactionID": 1124,
+   "Name": "זהות",
+   "KnessetNum": 26,
+   "StartDate": "2026-12-02T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  }
+ ],
+ "KNS_PersonToPosition": [
+  {
+   "PersonToPositionID": 34201,
+   "PersonID": 23556,
+   "PositionID": 43,
+   "KnessetNum": 26,
+   "FactionID": null,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34027,
+   "PersonID": 23556,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1114,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": "2026-12-02T00:00:00",
+   "IsCurrent": false,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34537,
+   "PersonID": 23556,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1124,
+   "FactionName": null,
+   "StartDate": "2026-12-02T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34538,
+   "PersonID": 23556,
+   "PositionID": 48,
+   "KnessetNum": 26,
+   "FactionID": 1124,
+   "FactionName": null,
+   "StartDate": "2026-12-02T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34173,
+   "PersonID": 30121,
+   "PositionID": 43,
+   "KnessetNum": 26,
+   "FactionID": null,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": "2026-12-13T00:00:00",
+   "IsCurrent": false,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 33981,
+   "PersonID": 30121,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1119,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": "2026-12-13T00:00:00",
+   "IsCurrent": false,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 33982,
+   "PersonID": 30121,
+   "PositionID": 48,
+   "KnessetNum": 26,
+   "FactionID": 1119,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": "2026-12-13T00:00:00",
+   "IsCurrent": false,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34570,
+   "PersonID": 30722,
+   "PositionID": 43,
+   "KnessetNum": 26,
+   "FactionID": null,
+   "FactionName": null,
+   "StartDate": "2026-12-13T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34576,
+   "PersonID": 30722,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1119,
+   "FactionName": null,
+   "StartDate": "2026-12-13T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34147,
+   "PersonID": 30701,
+   "PositionID": 43,
+   "KnessetNum": 26,
+   "FactionID": null,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 33941,
+   "PersonID": 30701,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1113,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 33952,
+   "PersonID": 30701,
+   "PositionID": 48,
+   "KnessetNum": 26,
+   "FactionID": 1113,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 34144,
+   "PersonID": 1025,
+   "PositionID": 61,
+   "KnessetNum": 26,
+   "FactionID": null,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  },
+  {
+   "PersonToPositionID": 33937,
+   "PersonID": 1025,
+   "PositionID": 54,
+   "KnessetNum": 26,
+   "FactionID": 1113,
+   "FactionName": null,
+   "StartDate": "2026-11-10T00:00:00",
+   "FinishDate": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-16T10:00:00"
+  }
+ ],
+ "KNS_Person": [
+  {
+   "PersonID": 23556,
+   "FirstName": "משה זלמן",
+   "LastName": "פייגלין",
+   "GenderID": 251,
+   "GenderDesc": "זכר",
+   "Email": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "PersonID": 30121,
+   "FirstName": "עודד",
+   "LastName": "פורר",
+   "GenderID": 251,
+   "GenderDesc": "זכר",
+   "Email": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "PersonID": 30722,
+   "FirstName": "יבגני",
+   "LastName": "סובה",
+   "GenderID": 251,
+   "GenderDesc": "זכר",
+   "Email": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "PersonID": 30701,
+   "FirstName": "אופיר",
+   "LastName": "כץ",
+   "GenderID": 251,
+   "GenderDesc": "זכר",
+   "Email": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  },
+  {
+   "PersonID": 1025,
+   "FirstName": "גילה",
+   "LastName": "גמליאל",
+   "GenderID": 250,
+   "GenderDesc": "נקבה",
+   "Email": null,
+   "IsCurrent": true,
+   "LastUpdatedDate": "2026-12-02T09:00:00"
+  }
+ ],
+ "KNS_MkSiteCode": [
+  {
+   "MKSiteCode": "1",
+   "KnsID": 23556,
+   "SiteId": 885
+  },
+  {
+   "MKSiteCode": "2",
+   "KnsID": 30121,
+   "SiteId": 951
+  },
+  {
+   "MKSiteCode": "3",
+   "KnsID": 30722,
+   "SiteId": 994
+  },
+  {
+   "MKSiteCode": "4",
+   "KnsID": 30701,
+   "SiteId": 976
+  },
+  {
+   "MKSiteCode": "5",
+   "KnsID": 1025,
+   "SiteId": 723
+  }
+ ]
+}
