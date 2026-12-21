@@ -25,8 +25,23 @@ V4 = "https://knesset.gov.il/OdataV4/ParliamentInfo"
 HEADERS = {"Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; knesset-research/0.1)"}
 
 
+CACHE = None  # optional directory: every fetched page is saved there, so an interrupted run resumes
+
+
 def get(url: str) -> dict:
-    for attempt in range(8):
+    if CACHE:
+        import hashlib
+        f = CACHE / (hashlib.sha1(url.encode()).hexdigest() + ".json")
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+        d = _get(url)
+        f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        return d
+    return _get(url)
+
+
+def _get(url: str) -> dict:
+    for attempt in range(30):
         try:
             req = urllib.request.Request(url, headers=HEADERS)
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -36,7 +51,7 @@ def get(url: str) -> dict:
                 return json.loads(body)
             raise ValueError(body[:80])
         except (urllib.error.URLError, ValueError, TimeoutError) as e:
-            wait = 20 * (attempt + 1)
+            wait = min(20 * (attempt + 1), 120)
             print(f"  retry in {wait}s: {str(e)[:80]}", file=sys.stderr)
             time.sleep(wait)
     raise RuntimeError("giving up on " + url)
@@ -55,7 +70,13 @@ def main() -> None:
     ap.add_argument("--since", default="2026-11-10")
     ap.add_argument("--knesset", type=int, default=26)
     ap.add_argument("--out", default="data/actions/actions_k26.csv")
+    ap.add_argument("--cache", help="directory to keep fetched pages in (lets an interrupted run resume)")
     a = ap.parse_args()
+    global CACHE
+    if a.cache:
+        from pathlib import Path
+        CACHE = Path(a.cache)
+        CACHE.mkdir(parents=True, exist_ok=True)
     rows = []
     q = lambda base, ent, params: f"{base}/{ent}?" + urllib.parse.urlencode(params, safe="$:,()'")
 

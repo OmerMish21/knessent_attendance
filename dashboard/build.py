@@ -115,6 +115,27 @@ def load_presence(presence_dir: Path, mks: list[dict]):
     return polls, times, unknown
 
 
+def gaps(times: list[datetime], start: date, p0: date, max_gap: int = 20) -> list[int]:
+    """Periods with no successful poll (collector not running): flat [day, start_min, end_min, ...]."""
+    out = []
+    by_day: dict[date, list[int]] = {}
+    for t in times:
+        by_day.setdefault(t.date(), []).append(t.hour * 60 + t.minute)
+    d, last = p0, max(times).date()
+    while d <= last:
+        ms = sorted(by_day.get(d, []))
+        cur = 0
+        for m in ms:
+            if m - cur > max_gap:
+                out += [(d - start).days, cur, m]
+            cur = m + POLL
+        end = 24 * 60 if d < last else ms[-1] + POLL
+        if end - cur > max_gap:
+            out += [(d - start).days, cur, end]
+        d += timedelta(days=1)
+    return out
+
+
 def load_actions(path: Path, mks: list[dict]):
     if not path.exists():
         return []
@@ -155,6 +176,7 @@ def main() -> None:
             "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls]),
             "polls": len(times), "first_poll": min(times).isoformat(timespec="minutes"),
             "last_poll": max(times).isoformat(timespec="minutes"),
+            "gaps": gaps(times, start, p0),
             "action_types": ACTION_TYPES,
             "actions": [v for mk, t, k in acts for v in (mk, (t.date() - start).days, t.hour * 60 + t.minute, k)],
             "actions_until": max(t for _, t, _ in acts).isoformat(timespec="minutes") if acts else None}
