@@ -1,24 +1,36 @@
 # Knesset presence collector.
-# Every hour a job polls the presence API every 5 minutes for ~55 minutes,
-# then commits the raw snapshots to the `presence-data` branch.
-# A single long job per hour is more reliable than a 5-minute cron, which
-# GitHub often delays or skips.
+#
+# GitHub runs `schedule` triggers late or not at all under load (in practice
+# an hourly cron fired only every 4-7 hours), so the collector keeps itself
+# alive instead:
+#   - each run polls every 5 minutes for ~5.5 hours, committing to the
+#     `presence-data` branch after every ~55-minute block, so data lands
+#     hourly and a crash loses at most one block;
+#   - at the end it dispatches the next run (workflow_dispatch is allowed
+#     with GITHUB_TOKEN), so there is only a ~1 minute gap between runs;
+#   - the hourly cron stays as a backup that restarts the chain if it breaks.
+#     The concurrency group keeps at most one run active.
 name: presence-collector
 
 on:
   schedule:
-    - cron: "3 * * * *"   # schedules run only from the default branch
+    - cron: "3 * * * *"   # backup restarter; runs only from the default branch
   workflow_dispatch:
   push:                   # smoke test: one poll, nothing committed
-    branches: ["claude/project-thread-lfc3te"]
+    branches: ["claude/**"]
     paths: ["collector/**", ".github/workflows/presence.yml"]
 
 permissions:
-  contents: write
+  contents: write   # push to presence-data
+  actions: write    # dispatch the next run
 
 concurrency:
-  group: presence-collector
+  group: presence-collector-${{ github.event_name == 'push' && github.ref || 'main' }}
   cancel-in-progress: false
+
+env:
+  BLOCKS: "6"            # 6 x 55 min = 5.5 h per run (job limit is 6 h)
+  BLOCK_SECONDS: "3300"
 
 jobs:
   smoke-test:
@@ -33,22 +45,20 @@ jobs:
       - name: Show result
         run: |
           head -c 600 /tmp/presence/raw/presence/*.jsonl; echo
-          ls -la /tmp/presence/raw/roster/ || true
-          # fail the smoke test if the poll recorded an error
           ! grep -q '"error"' /tmp/presence/raw/presence/*.jsonl
 
   collect:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Check out data branch
         run: |
-          git config user.name "presence-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "presence-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin presence-data; then
             git fetch origin presence-data
             git worktree add data-branch presence-data
@@ -56,18 +66,37 @@ jobs:
             git worktree add --detach data-branch
             cd data-branch && git checkout --orphan presence-data && git rm -rfq . && cd ..
           fi
-      - name: Poll for ~55 minutes
-        run: python collector/presence_poller.py --duration 3300 --data-dir data-branch
-      - name: Commit snapshots
+      - name: Poll and commit every block
+        run: |
+          commit() {
+            ( cd data-branch
+              git add -A
+              git diff --cached --quiet && { echo "nothing to commit"; return 0; }
+              git commit -qm "presence snapshots $(date -u +%Y-%m-%dT%H:%MZ)"
+              for i in 1 2 3 4; do
+                git push -q origin presence-data && return 0
+                git pull -q --rebase origin presence-data || true
+                sleep $((i * 5))
+              done
+              echo "::warning::push failed; will retry after next block"
+            )
+          }
+          for b in $(seq 1 "$BLOCKS"); do
+            echo "::group::block $b/$BLOCKS"
+            python collector/presence_poller.py --duration "$BLOCK_SECONDS" --data-dir data-branch || true
+            commit
+            echo "::endgroup::"
+          done
+      - name: Final commit
         if: always()
         working-directory: data-branch
         run: |
           git add -A
-          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git diff --cached --quiet && exit 0
           git commit -qm "presence snapshots $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4; do
-            git push origin presence-data && exit 0
-            git pull --rebase origin presence-data || true
-            sleep $((i * 5))
-          done
-          exit 1
+          git push -q origin presence-data || { git pull -q --rebase origin presence-data && git push -q origin presence-data; }
+      - name: Start next run
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run presence.yml --ref main
