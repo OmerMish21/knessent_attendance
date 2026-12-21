@@ -190,6 +190,7 @@ tr.sig td{background:rgba(43,109,232,.07)}
           <div><h2>מגמת נוכחות לאורך זמן</h2><p class="sub" id="trendSub"></p></div>
           <div class="controls">
             <label class="f">רזולוציה<select id="gran"><option value="hour">שעתי</option><option value="day">יומי</option><option value="week">שבועי</option><option value="month">חודשי</option></select></label>
+            <label class="f" id="trendDayBox">יום<select id="trendDay"></select></label>
             <label class="f">פילוח<select id="segBy"></select></label>
           </div>
         </header>
@@ -557,15 +558,20 @@ function renderTrend(){
   const {seg,list,by}=groups(), gran=$('gran').value;
   legend($('segLegend'), list.map(g=>[`${g} (${by.get(g).length})`, segColor(seg,g)]));
   const keys=[], idx=new Map();
-  if (gran==='hour'){ for (const d of S.sitting) for(let h=6;h<24;h++){ const k=bucketOf(d,h,gran); idx.set(k,keys.length); keys.push(k);} }
-  else for (const d of S.sitting){ const k=bucketOf(d,0,gran); if(!idx.has(k)){idx.set(k,keys.length);keys.push(k);} }
+  const dsel=$('trendDay'), days=S.sitting.slice().reverse(), prev=dsel.value;
+  dsel.innerHTML=days.map(d=>`<option value="${d}">${['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'][dayWd[d]]} ${dmy(dayDate[d])}</option>`).join('');
+  if (prev!=='' && days.includes(+prev)) dsel.value=prev; else if (days.length) dsel.value=days[0]; $('trendDayBox').hidden = gran!=='hour';
+  const SIT = gran==='hour'? (days.length? [+dsel.value] : []) : S.sitting;
+  if (gran==='hour'){ for (const d of SIT) for(let h=6;h<24;h++){ const k=bucketOf(d,h,gran); idx.set(k,keys.length); keys.push(k);} }
+  else for (const d of SIT){ const k=bucketOf(d,0,gran); if(!idx.has(k)){idx.set(k,keys.length);keys.push(k);} }
   const series=list.map(g=>{ const arr=by.get(g), sums=new Float64Array(keys.length), sit=new Float64Array(keys.length);
-    S.sitting.forEach(d=>{ if(gran==='hour'){ for(let h=6;h<24;h++){ const bi=idx.get(bucketOf(d,h,gran)); let m=0; arr.forEach(s=>m+=hourMin[(s.m.i*DAYS+d)*24+h]); sums[bi]=100*m/(60*arr.length); sit[bi]=1; } }
+    const LD=dayOf(ALL.last_poll.slice(0,10)), LH=+ALL.last_poll.slice(11,13);
+    SIT.forEach(d=>{ if(gran==='hour'){ for(let h=6;h<24;h++){ if(d===LD && h>LH) continue; const bi=idx.get(bucketOf(d,h,gran)); let m=0; arr.forEach(s=>m+=hourMin[(s.m.i*DAYS+d)*24+h]); sums[bi]=100*m/(60*arr.length); sit[bi]=1; } }
       else { const bi=idx.get(bucketOf(d,0,gran)); sit[bi]++; arr.forEach(s=>{ const b=(s.m.i*DAYS+d)*24; for(let h=0;h<24;h++) sums[bi]+=hourMin[b+h]; }); } });
     return {name:g,color:segColor(seg,g),values:[...sums].map((v,i)=> sit[i]? (gran==='hour'? v : v/60/arr.length/sit[i]) : null)}; });
-  $('trendSub').textContent = gran==='hour'? '% מהח״כים בכל קבוצה שנמצאים בבניין, בכל שעה (06:00–24:00, ימי כנס).' : 'ממוצע שעות נוכחות לח״כ ביום כנס.';
+  $('trendSub').textContent = gran==='hour'? '% מהח״כים בכל קבוצה שנמצאים בבניין, בכל שעה ביום הנבחר (06:00–24:00).' : 'ממוצע שעות נוכחות לח״כ ביום כנס.';
   if (!keys.length || !series.length){ $('tsChart').innerHTML='<div class="empty">אין נתונים בטווח</div>'; }
-  else { const lbl = gran==='hour'? (k=>{ const [d,h]=k.split(' '); return h==='06'? d.slice(8)+'/'+d.slice(5,7) : h+':00'; }) : gran==='month'? (k=>k.slice(5)+'/'+k.slice(2,4)) : (k=>k.slice(8)+'/'+k.slice(5,7));
+  else { const lbl = gran==='hour'? (k=>{ const [d,h]=k.split(' '); return h+':00'; }) : gran==='month'? (k=>k.slice(5)+'/'+k.slice(2,4)) : (k=>k.slice(8)+'/'+k.slice(5,7));
     lineChart($('tsChart'), keys.map(lbl), series, {h:320, fmtTip: gran==='hour'? (v=>fmt(v)+'%') : (v=>fmt(v)+' שעות'), fmtY: gran==='hour'? (v=>fmt0(v)+'%'):undefined, points: keys.length<40,
       tipX:i=>{ const k=keys[i]; return gran==='hour'? `${k.slice(8,10)}/${k.slice(5,7)} ${k.slice(11)}:00` : gran==='week'? 'שבוע מ-'+k.slice(8)+'/'+k.slice(5,7) : k; }}); }
   renderStack();
@@ -828,7 +834,7 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (R
   $('typeBox').addEventListener('change',e=>{ typeOn[+e.target.dataset.t]=e.target.checked; scoreActivity(); renderActivity(); });
   const ac=$('actControls'); ac.innerHTML=`<label class="f">משקל נוכחות: <b id="presWv">${presW}</b><input type="range" id="presW" min="0" max="1" step="0.05" value="${presW}"></label>`+ALL.action_types.map((t,i)=>`<label class="f">${esc(t)}<input type="number" step="0.5" min="0" data-w="${i}" value="${W[i]}"></label>`).join('');
   ac.addEventListener('input',e=>{ if(e.target.id==='presW'){presW=+e.target.value; $('presWv').textContent=presW;} else if(e.target.dataset.w){W[+e.target.dataset.w]=+e.target.value||0;} scoreActivity(); renderActTable(); });
-  $('segBy').onchange=()=>RENDER[tab](); $('gran').onchange=renderTrend; $('stackMetric').onchange=renderStack; $('rankPer').onchange=renderPatterns;
+  $('segBy').onchange=()=>RENDER[tab](); $('gran').onchange=renderTrend; $('trendDay').onchange=renderTrend; $('stackMetric').onchange=renderStack; $('rankPer').onchange=renderPatterns;
   $('pointBy').onchange=()=>{ highlighted=new Set(); renderBubble(); renderBreakdown(); };
   $('kVal').onchange=renderClusters; $('quietThr').onchange=renderAnomalies; $('tieMode').onchange=renderAnomalies; $('syncWin').onchange=renderAnomalies;
   $('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.tab); });
