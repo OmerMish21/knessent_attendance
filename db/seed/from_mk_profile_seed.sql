@@ -22,7 +22,16 @@ UPDATE mk SET
     immigration_year = s.immigration_year,
     sector           = nullif(s.sector, ''),
     religious_stream = nullif(s.religious_stream, ''),
-    first_mk_date    = s.first_mk_date
+    first_mk_date    = s.first_mk_date,
+    residence              = nullif(s.residence, ''),
+    residence_lat          = s.residence_lat,
+    residence_lon          = s.residence_lon,
+    distance_to_knesset_km = s.distance_to_knesset_km,
+    residence_district     = nullif(s.residence_district, ''),
+    residence_region       = nullif(s.residence_region, ''),
+    marital_status         = nullif(s.marital_status, ''),
+    children_count         = s.children_count,
+    marriage_count         = s.marriage_count
 FROM mk_profile_seed s
 WHERE s.mk_id = mk.mk_id;
 

@@ -18,3 +18,20 @@
 - `is_coalition` is faction-level: Gov 38 = ישר!, ביחד, הדמוקרטים, ישראל ביתנו, יהדות התורה (55 of 120 seats; minority government with outside support from רע"מ). Individual dissenters (e.g. Bennett, Elisaf Peretz voted against the government) still carry their faction's flag.
 - `religious_stream` = 'לא צוין' when Wikipedia does not list the MK (mostly secular/traditional, not stated).
 - `age_2026_12_20` is a snapshot; derive age from `birth_date` in the DB.
+
+## Personal fields (added 2026-12-20)
+| Column | Meaning / source |
+|---|---|
+| `age_years` | Age on 2026-12-20 (the DB view `mk_profile.age` recomputes it daily from `birth_date`) |
+| `residence`, `residence_source` | Knesset site value when present; otherwise he.wikipedia ("מתגורר ב..."). 5 still unknown |
+| `residence_lat/lon` | Locality centre, hand-entered (±1–2 km) |
+| `distance_to_knesset_km` | Straight-line (haversine) km from the locality to the Knesset building, not road distance |
+| `residence_district` | Official district (מחוז, משרד הפנים), incl. יהודה ושומרון |
+| `residence_region` | Dashboard region: ירושלים והסביבה, מרכז (גוש דן), השרון, שפלה, דרום, יהודה ושומרון, המשולש וואדי עארה, עמקים, חיפה והכרמל, גליל, רמת הגולן |
+| `marital_status` | נשוי/נשואה, גרוש/ה, אלמן/ה, רווק/ה, בזוגיות, לא ידוע — he.wikipedia, as stated there |
+| `children_count`, `children_bucket` | Number of children (bucket 0/1/2/3/4+); empty when Wikipedia doesn't give a number |
+| `marriage_count` | Only where Wikipedia says remarried (2 = second marriage, 3 = third) |
+| `family_status_label` | e.g. "נשוי +4+ ילדים" — reading of Omer's "נשוי 1/2/3/4+" as married + number of children |
+
+Gaps: residence unknown for אלהואשלה, חוג'יראת, סון הר מלך, קרעי, גולדקנופף; family status "לא ידוע" for 14 people.
+Family data reflects Wikipedia as of 2026-12-20 and may be out of date for individuals.
