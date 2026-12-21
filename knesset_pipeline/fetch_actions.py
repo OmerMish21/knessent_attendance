@@ -85,12 +85,13 @@ def main() -> None:
     for v in pages(q(V4, "KNS_PlenumVote", {"$filter": f"VoteDateTime ge {a.since}T00:00:00+02:00", "$select": "Id,VoteDateTime,VoteTitle"})):
         vt[v["Id"]] = v["VoteDateTime"]
     print("votes", len(vt), file=sys.stderr)
+    # per vote (deep $skip pages over the whole term time out on the server)
     n = 0
-    for r in pages(q(V4, "KNS_PlenumVoteResult", {"$filter": f"VoteDate ge {a.since}T00:00:00+02:00", "$select": "MkId,VoteID,VoteDate,ResultDesc"})):
-        rows.append((r["MkId"], (vt.get(r["VoteID"]) or r["VoteDate"])[:19], "הצבעה במליאה", r["ResultDesc"], r["VoteID"]))
-        n += 1
-        if n % 1000 == 0:
-            print("vote results", n, file=sys.stderr)
+    for vid, when in sorted(vt.items()):
+        for r in pages(q(V4, "KNS_PlenumVoteResult", {"$filter": f"VoteID eq {vid}", "$select": "MkId,VoteID,ResultDesc"})):
+            rows.append((r["MkId"], when[:19], "הצבעה במליאה", r["ResultDesc"], vid))
+            n += 1
+    print("vote results", n, file=sys.stderr)
     # queries
     for r in pages(q(V3, "KNS_Query", {"$filter": f"KnessetNum eq {a.knesset}", "$format": "json"})):
         if r.get("PersonID") and r.get("SubmitDate"):
