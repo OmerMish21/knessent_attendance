@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Build the dashboard: one self-contained HTML file with two datasets.
+"""Build the dashboard ("נוכחות כנסת"): one self-contained HTML file, real data only.
 
-  real : presence from the collector (presence-data branch, raw/presence/*.jsonl); actions are
-         still SYNTHETIC (generated only while each MK was really in the building) until the
-         votes / queries / committee loaders exist.
-  demo : the synthetic tables from data/synthetic/generate_tables.py (5 weeks, 10.11–17.12).
+  presence : the cloud collector (presence-data branch, raw/presence/*.jsonl), polled every 5 minutes.
+  actions  : data/actions/actions_k26.csv from knesset_pipeline/fetch_actions.py (Knesset OData:
+             plenum votes, queries, bills; bill dates are approximate).
+  MKs      : data/mk_profile/mk_profile_k26.csv. Party logos: dashboard/assets/logos/*.png (fetch_logos.py).
 
-MK profiles are real (data/mk_profile/mk_profile_k26.csv). Party logos: dashboard/assets/logos/*.png
-(fetch with fetch_logos.py); parties without a logo get a lettered badge.
-
-  python3 dashboard/build.py --presence-dir PATH_TO_presence-data_CHECKOUT [--profile CSV] [--demo DIR]
-  -> dashboard/dist/index.html  (+ dashboard/dist/data.json for hosting the page and data separately)
+  python3 dashboard/build.py [--presence-dir DIR] [--profile CSV] [--actions CSV]
+  -> dashboard/dist/index.html  (+ dashboard/dist/data.json)
 """
 from __future__ import annotations
 
@@ -18,7 +15,6 @@ import argparse
 import base64
 import csv
 import json
-import random
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -29,15 +25,16 @@ ROOT = HERE.parent
 IL = ZoneInfo("Asia/Jerusalem")
 POLL = 5
 TF = {"true": "כן", "false": "לא"}
-ACTION_TYPES = ["הצבעה במליאה", "נאום במליאה", "השתתפות בוועדה", "שאילתה", "הצעת חוק"]
+ACTION_TYPES = ["הצבעה במליאה", "שאילתה", "הצעת חוק"]
+VOTED = {"בעד", "נגד", "נמנע"}
 SHORT = {"התאחדות הספרדים": "ש״ס", "הרשימה הערבית המאוחדת": "רע״מ"}
 # MK-table columns offered as filters: (column, label, kind, primary?)
 FILTERS = [
     ("party", "מפלגה", "cat", 1), ("coalition", "קואליציה/אופוזיציה", "cat", 1), ("gender", "מגדר", "cat", 1),
-    ("age", "גיל", "num", 1), ("cabinet", "שר/ה", "cat", 0), ("deputy_minister", "סגן/ית שר", "cat", 0),
+    ("age", "גיל", "num", 0), ("cabinet", "שר/ה", "cat", 0), ("deputy_minister", "סגן/ית שר", "cat", 0),
     ("seniority_terms", "ותק (כנסות)", "num", 0), ("seniority_years", "ותק (שנים)", "num", 0), ("first_term", "קדנציה ראשונה", "cat", 0),
     ("origin", "ארץ לידה", "cat", 0), ("israel_born", "יליד/ת ישראל", "cat", 0), ("sector", "מגזר", "cat", 1),
-    ("religious_stream", "זרם דתי", "cat", 0), ("residence_region", "אזור מגורים", "cat", 1), ("residence_district", "מחוז מגורים", "cat", 0),
+    ("religious_stream", "זרם דתי", "cat", 0), ("residence_region", "אזור מגורים", "cat", 0), ("residence_district", "מחוז מגורים", "cat", 0),
     ("distance_km", "מרחק מהכנסת (ק״מ)", "num", 0), ("residence", "יישוב", "cat", 0), ("marital", "מצב משפחתי", "cat", 0),
     ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0),
 ]
@@ -99,13 +96,10 @@ def intervals_from_polls(polls: list[tuple[int, int, int]]) -> list[int]:
     return [v for x in iv for v in x]
 
 
-def real_dataset(presence_dir: Path, mks: list[dict]) -> dict | None:
-    files = sorted((presence_dir / "raw" / "presence").glob("*.jsonl"))
-    if not files:
-        return None
+def load_presence(presence_dir: Path, mks: list[dict]):
     by_site = {m["site_id"]: i for i, m in enumerate(mks)}
     polls, times, unknown = [], [], set()
-    for f in files:
+    for f in sorted((presence_dir / "raw" / "presence").glob("*.jsonl")):
         for line in open(f, encoding="utf-8"):
             r = json.loads(line)
             if r.get("status") != 200 or not isinstance(r.get("payload"), list):
@@ -118,70 +112,58 @@ def real_dataset(presence_dir: Path, mks: list[dict]) -> dict | None:
                         polls.append((by_site[x["MkId"]], t.date(), (t.hour * 60 + t.minute) // POLL * POLL))
                     else:
                         unknown.add(x["MkId"])
-    if not times:
-        return None
-    start = min(times).date()
-    end = max(times).date()
-    pres = intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls])
-    # SYNTHETIC actions, only while the MK was really in the building
-    rng = random.Random(20)
-    rate = {i: rng.lognormvariate(0, 0.4) for i in range(len(mks))}
-    acts = []
-    for k in range(0, len(pres), 4):
-        mk, d, s, e = pres[k:k + 4]
-        dow = (start + timedelta(days=d)).isoweekday() % 7  # Sun=0
-        for _ in range(max(0, round(rng.gauss((e - s) / 60 * 0.6 * rate[mk], 0.6)))):
-            typ = rng.choices(range(5), [8 if dow in (1, 2, 3) else 0.01, 1, 3, 0.4, 0.15])[0]
-            acts += [mk, d, rng.randint(s, e - 1), typ]
-    return {
-        "label": "נתוני אמת", "start": start.isoformat(), "days": (end - start).days + 1, "recess": [],
-        "presence": pres, "actions": acts, "action_types": ACTION_TYPES,
-        "presence_synthetic": False, "actions_synthetic": True,
-        "polls": len(times), "first_poll": min(times).isoformat(timespec="minutes"), "last_poll": max(times).isoformat(timespec="minutes"),
-        "unknown_ids": sorted(unknown),
-    }
+    return polls, times, unknown
 
 
-def demo_dataset(demo_dir: Path, mks: list[dict]) -> dict | None:
-    if not (demo_dir / "presence.csv").exists():
-        return None
-    idx = {str(m["mk_id"]): i for i, m in enumerate(mks)}
-    pres = list(csv.DictReader(open(demo_dir / "presence.csv", encoding="utf-8-sig")))
-    acts = list(csv.DictReader(open(demo_dir / "actions.csv", encoding="utf-8-sig")))
-    start = date.fromisoformat(min(r["date"] for r in pres))
-    end = date.fromisoformat(max(r["date"] for r in pres + acts))
-    mins = lambda ts: int(ts[11:13]) * 60 + int(ts[14:16])
-    polls = [(idx[r["mk_id"]], (date.fromisoformat(r["date"]) - start).days, mins(r["ts"])) for r in pres if r["mk_id"] in idx]
-    return {
-        "label": "דמו סינתטי", "start": start.isoformat(), "days": (end - start).days + 1, "recess": [],
-        "presence": intervals_from_polls(polls), "action_types": ACTION_TYPES,
-        "actions": [v for r in acts if r["mk_id"] in idx for v in (idx[r["mk_id"]], (date.fromisoformat(r["date"]) - start).days, mins(r["ts"]), ACTION_TYPES.index(r["action_type"]))],
-        "presence_synthetic": True, "actions_synthetic": True,
-    }
+def load_actions(path: Path, mks: list[dict]):
+    if not path.exists():
+        return []
+    by_person = {m["mk_id"]: i for i, m in enumerate(mks)}
+    out = []
+    for r in csv.DictReader(open(path, encoding="utf-8-sig")):
+        if r["action_type"] not in ACTION_TYPES or int(r["mk_id"]) not in by_person:
+            continue
+        if r["action_type"] == "הצבעה במליאה" and r["detail"] not in VOTED:
+            continue
+        ts = datetime.fromisoformat(r["ts"])
+        out.append((by_person[int(r["mk_id"])], ts, ACTION_TYPES.index(r["action_type"])))
+    return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=str(ROOT / "data" / "mk_profile" / "mk_profile_k26.csv"))
     ap.add_argument("--presence-dir", default=str(ROOT / "presence-data"))
-    ap.add_argument("--demo", default=str(ROOT / "data" / "synthetic" / "out"))
+    ap.add_argument("--actions", default=str(ROOT / "data" / "actions" / "actions_k26.csv"))
     a = ap.parse_args()
     mks = load_profiles(Path(a.profile))
-    datasets = {k: v for k, v in (("real", real_dataset(Path(a.presence_dir), mks)), ("demo", demo_dataset(Path(a.demo), mks))) if v}
+    polls, times, unknown = load_presence(Path(a.presence_dir), mks)
+    acts = load_actions(Path(a.actions), mks)
+    if not times:
+        raise SystemExit("no presence data in " + a.presence_dir)
+    p0 = min(times).date()
+    start = min([p0] + [t.date() for _, t, _ in acts])
+    end = max([max(times).date()] + [t.date() for _, t, _ in acts])
     logos = {}
     for p in sorted((HERE / "assets" / "logos").glob("*.png")):
         logos[p.stem] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     cols = list(mks[0])
     data = {"built_at": datetime.now(timezone.utc).astimezone(IL).isoformat(timespec="minutes"),
             "fields": cols, "filters": FILTERS, "mks": [[m[c] for c in cols] for m in mks],
-            "datasets": datasets, "logos": logos}
+            "logos": logos, "start": start.isoformat(), "days": (end - start).days + 1,
+            "presence_first_day": (p0 - start).days,
+            "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls]),
+            "polls": len(times), "first_poll": min(times).isoformat(timespec="minutes"),
+            "last_poll": max(times).isoformat(timespec="minutes"),
+            "action_types": ACTION_TYPES,
+            "actions": [v for mk, t, k in acts for v in (mk, (t.date() - start).days, t.hour * 60 + t.minute, k)],
+            "actions_until": max(t for _, t, _ in acts).isoformat(timespec="minutes") if acts else None}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (HERE / "dist").mkdir(exist_ok=True)
     (HERE / "dist" / "data.json").write_text(js, encoding="utf-8")
     html = (HERE / "src" / "index.html").read_text(encoding="utf-8")
     (HERE / "dist" / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
-    for k, v in datasets.items():
-        print(k, v["start"], v["days"], "days,", len(v["presence"]) // 4, "intervals,", len(v["actions"]) // 4, "actions", v.get("unknown_ids", ""))
+    print(data["start"], data["days"], "days,", len(data["presence"]) // 4, "intervals,", len(acts), "actions, unknown ids", sorted(unknown))
     print(len(mks), "MKs,", len(logos), "logos")
 
 
