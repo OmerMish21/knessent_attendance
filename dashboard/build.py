@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Build the dashboard ("נוכחות כנסת"): one self-contained HTML file, real data only.
+
+  presence : the cloud collector (presence-data branch, raw/presence/*.jsonl), polled every 5 minutes.
+  actions  : data/actions/actions_k26.csv from knesset_pipeline/fetch_actions.py (Knesset OData:
+             plenum votes, queries, bills; bill dates are approximate).
+  MKs      : data/mk_profile/mk_profile_k26.csv. Party logos: dashboard/assets/logos/*.png (fetch_logos.py).
+
+  python3 dashboard/build.py [--presence-dir DIR] [--profile CSV] [--actions CSV]
+  -> dashboard/dist/index.html  (+ dashboard/dist/data.json)
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import csv
+import json
+import re
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).parent
+ROOT = HERE.parent
+IL = ZoneInfo("Asia/Jerusalem")
+POLL = 5
+TF = {"true": "כן", "false": "לא"}
+ACTION_TYPES = ["הצבעה במליאה", "שאילתה", "הצעת חוק"]
+VOTED = {"בעד", "נגד", "נמנע"}
+SHORT = {"התאחדות הספרדים": "ש״ס", "הרשימה הערבית המאוחדת": "רע״מ"}
+# MK-table columns offered as filters: (column, label, kind, primary?)
+FILTERS = [
+    ("party", "מפלגה", "cat", 1), ("coalition", "קואליציה/אופוזיציה", "cat", 1), ("gender", "מגדר", "cat", 1),
+    ("age", "גיל", "num", 0), ("cabinet", "שר/ה", "cat", 0), ("deputy_minister", "סגן/ית שר", "cat", 0),
+    ("seniority_terms", "ותק (כנסות)", "num", 0), ("seniority_years", "ותק (שנים)", "num", 0), ("first_term", "קדנציה ראשונה", "cat", 0),
+    ("origin", "ארץ לידה", "cat", 0), ("israel_born", "יליד/ת ישראל", "cat", 0), ("sector", "מגזר", "cat", 1),
+    ("religious_stream", "זרם דתי", "cat", 0), ("residence_region", "אזור מגורים", "cat", 0), ("residence_district", "מחוז מגורים", "cat", 0),
+    ("distance_km", "מרחק מהכנסת (ק״מ)", "num", 0), ("residence", "יישוב", "cat", 0), ("marital", "מצב משפחתי", "cat", 0),
+    ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0),
+]
+
+
+def short_party(name: str) -> str:
+    for k, v in SHORT.items():
+        if name.startswith(k):
+            return v
+    s = re.split(r" בהנהגת| בראשות| תנועתו| - ", name)[0].strip()
+    return s if len(s) <= 24 else s[:22] + "…"
+
+
+def marital(s: str) -> str:
+    for a, b in (("נשו", "נשוי/אה"), ("רווק", "רווק/ה"), ("גרוש", "גרוש/ה"), ("אלמ", "אלמן/ה"), ("בזוגיות", "בזוגיות")):
+        if s.startswith(a):
+            return b
+    return "לא ידוע"
+
+
+def num(s, cast=float):
+    try:
+        return cast(s)
+    except (TypeError, ValueError):
+        return None
+
+
+def load_profiles(path: Path) -> list[dict]:
+    rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    out = []
+    for r in rows:
+        out.append({
+            "mk_name": f"{r['first_name']} {r['last_name']}", "mk_id": int(r["mk_id"]), "site_id": int(r["site_id"]),
+            "party": short_party(r["faction_name"]) or "לא ידוע", "party_full": r["faction_name"],
+            "coalition": {"true": "קואליציה", "false": "אופוזיציה"}.get(r["is_coalition"], "לא ידוע"),
+            "gender": {"M": "גבר", "F": "אישה"}.get(r["gender"], "לא ידוע"),
+            "age": num(r.get("age_years") or r["age_2026_12_20"], int),
+            "cabinet": TF.get(r["is_minister"], ""), "deputy_minister": TF.get(r["is_deputy_minister"], ""),
+            "seniority_terms": num(r["knesset_terms"], int), "seniority_years": num(r["seniority_years"]),
+            "first_term": TF.get(r["is_first_term"], ""), "origin": r["birth_country"] or "לא ידוע",
+            "israel_born": TF.get(r["is_israel_born"], ""), "sector": r["sector"] or "לא ידוע",
+            "religious_stream": r["religious_stream"] or "לא צוין",
+            "residence_region": r.get("residence_region") or "לא ידוע", "residence_district": r.get("residence_district") or "לא ידוע",
+            "distance_km": num(r.get("distance_to_knesset_km")), "residence": r["residence"] or "לא ידוע",
+            "marital": marital(r.get("marital_status", "")), "children": num(r.get("children_count"), int),
+            "is_current_mk": TF.get(r["is_current_mk"], ""),
+        })
+    return out
+
+
+def intervals_from_polls(polls: list[tuple[int, int, int]]) -> list[int]:
+    """polls: (mk_index, day, minute) where present -> flat [mk, day, start, end, ...] merged intervals."""
+    iv = []
+    for mk, d, t in sorted(set(polls)):
+        if iv and iv[-1][0] == mk and iv[-1][1] == d and iv[-1][3] >= t:
+            iv[-1][3] = t + POLL
+        else:
+            iv.append([mk, d, t, t + POLL])
+    return [v for x in iv for v in x]
+
+
+def load_presence(presence_dir: Path, mks: list[dict]):
+    by_site = {m["site_id"]: i for i, m in enumerate(mks)}
+    polls, times, unknown = [], [], set()
+    for f in sorted((presence_dir / "raw" / "presence").glob("*.jsonl")):
+        for line in open(f, encoding="utf-8"):
+            r = json.loads(line)
+            if r.get("status") != 200 or not isinstance(r.get("payload"), list):
+                continue
+            t = datetime.fromisoformat(r["captured_at"]).astimezone(IL)
+            times.append(t)
+            for x in r["payload"]:
+                if x.get("IsPresent"):
+                    if x["MkId"] in by_site:
+                        polls.append((by_site[x["MkId"]], t.date(), (t.hour * 60 + t.minute) // POLL * POLL))
+                    else:
+                        unknown.add(x["MkId"])
+    return polls, times, unknown
+
+
+def gaps(times: list[datetime], start: date, p0: date, max_gap: int = 20) -> list[int]:
+    """Periods with no successful poll (collector not running): flat [day, start_min, end_min, ...]."""
+    out = []
+    by_day: dict[date, list[int]] = {}
+    for t in times:
+        by_day.setdefault(t.date(), []).append(t.hour * 60 + t.minute)
+    d, last = p0, max(times).date()
+    while d <= last:
+        ms = sorted(by_day.get(d, []))
+        cur = 0
+        for m in ms:
+            if m - cur > max_gap:
+                out += [(d - start).days, cur, m]
+            cur = m + POLL
+        end = 24 * 60 if d < last else ms[-1] + POLL
+        if end - cur > max_gap:
+            out += [(d - start).days, cur, end]
+        d += timedelta(days=1)
+    return out
+
+
+def load_actions(path: Path, mks: list[dict]):
+    if not path.exists():
+        return []
+    by_person = {m["mk_id"]: i for i, m in enumerate(mks)}
+    out = []
+    for r in csv.DictReader(open(path, encoding="utf-8-sig")):
+        if r["action_type"] not in ACTION_TYPES or int(r["mk_id"]) not in by_person:
+            continue
+        if r["action_type"] == "הצבעה במליאה" and r["detail"] not in VOTED:
+            continue
+        ts = datetime.fromisoformat(r["ts"])
+        out.append((by_person[int(r["mk_id"])], ts, ACTION_TYPES.index(r["action_type"])))
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--profile", default=str(ROOT / "data" / "mk_profile" / "mk_profile_k26.csv"))
+    ap.add_argument("--presence-dir", default=str(ROOT / "presence-data"))
+    ap.add_argument("--actions", default=str(ROOT / "data" / "actions" / "actions_k26.csv"))
+    a = ap.parse_args()
+    mks = load_profiles(Path(a.profile))
+    polls, times, unknown = load_presence(Path(a.presence_dir), mks)
+    acts = load_actions(Path(a.actions), mks)
+    if not times:
+        raise SystemExit("no presence data in " + a.presence_dir)
+    p0 = min(times).date()
+    start = min([p0] + [t.date() for _, t, _ in acts])
+    end = max([max(times).date()] + [t.date() for _, t, _ in acts])
+    logos = {}
+    for p in sorted((HERE / "assets" / "logos").glob("*.png")):
+        logos[p.stem] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    cols = list(mks[0])
+    data = {"built_at": datetime.now(timezone.utc).astimezone(IL).isoformat(timespec="minutes"),
+            "fields": cols, "filters": FILTERS, "mks": [[m[c] for c in cols] for m in mks],
+            "logos": logos, "start": start.isoformat(), "days": (end - start).days + 1,
+            "presence_first_day": (p0 - start).days,
+            "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls]),
+            "polls": len(times), "first_poll": min(times).isoformat(timespec="minutes"),
+            "last_poll": max(times).isoformat(timespec="minutes"),
+            "gaps": gaps(times, start, p0),
+            "action_types": ACTION_TYPES,
+            "actions": [v for mk, t, k in acts for v in (mk, (t.date() - start).days, t.hour * 60 + t.minute, k)],
+            "actions_until": max(t for _, t, _ in acts).isoformat(timespec="minutes") if acts else None}
+    js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    (HERE / "dist").mkdir(exist_ok=True)
+    (HERE / "dist" / "data.json").write_text(js, encoding="utf-8")
+    html = (HERE / "src" / "index.html").read_text(encoding="utf-8")
+    (HERE / "dist" / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
+    print(data["start"], data["days"], "days,", len(data["presence"]) // 4, "intervals,", len(acts), "actions, unknown ids", sorted(unknown))
+    print(len(mks), "MKs,", len(logos), "logos")
+
+
+if __name__ == "__main__":
+    main()
