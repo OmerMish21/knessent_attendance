@@ -2,7 +2,7 @@
 """Build the dashboard ("נוכחות כנסת"): one self-contained HTML file, real data only.
 
   presence : the cloud collector (presence-data branch, raw/presence/*.jsonl), polled every 5 minutes.
-  actions  : data/actions/actions_k26.csv from knesset_pipeline/fetch_actions.py (Knesset OData:
+  actions  : raw/actions/actions_k26.csv on the same branch, from knesset_pipeline/fetch_actions.py (Knesset OData:
              plenum votes, queries, bills; bill dates are approximate).
   MKs      : data/mk_profile/mk_profile_k26.csv. Party logos: dashboard/assets/logos/*.png (fetch_logos.py).
 
@@ -16,16 +16,12 @@ import base64
 import csv
 import json
 import re
-import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT))
-from collector.fetch_log import record  # noqa: E402
-
 IL = ZoneInfo("Asia/Jerusalem")
 POLL = 5
 TF = {"true": "כן", "false": "לא"}
@@ -159,13 +155,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=str(ROOT / "data" / "mk_profile" / "mk_profile_k26.csv"))
     ap.add_argument("--presence-dir", default=str(ROOT / "presence-data"))
-    ap.add_argument("--actions", default=str(ROOT / "data" / "actions" / "actions_k26.csv"))
-    ap.add_argument("--log", action="store_true",
-                    help="this build is being published: record it in data/fetch_log.csv (commit that file)")
+    ap.add_argument("--actions", help="default: raw/actions in the presence dir (updated automatically), else data/actions")
     a = ap.parse_args()
     mks = load_profiles(Path(a.profile))
     polls, times, unknown = load_presence(Path(a.presence_dir), mks)
-    acts = load_actions(Path(a.actions), mks)
+    auto = Path(a.presence_dir) / "raw" / "actions" / "actions_k26.csv"
+    acts = load_actions(Path(a.actions) if a.actions else auto if auto.exists() else ROOT / "data" / "actions" / "actions_k26.csv", mks)
     if not times:
         raise SystemExit("no presence data in " + a.presence_dir)
     p0 = min(times).date()
@@ -192,8 +187,6 @@ def main() -> None:
     html = (HERE / "src" / "index.html").read_text(encoding="utf-8")
     (HERE / "dist" / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
     print(data["start"], data["days"], "days,", len(data["presence"]) // 4, "intervals,", len(acts), "actions, unknown ids", sorted(unknown))
-    if a.log:
-        record("dashboard", data_until=data["last_poll"], detail=f"פורסם עם נוכחות עד {max(times):%d.%m %H:%M}")
     print(len(mks), "MKs,", len(logos), "logos")
 
 

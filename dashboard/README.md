@@ -8,13 +8,17 @@ browser, so every filter (date range + every column of the MK table) drives ever
   Bills have no submission time in the API, so their date is approximate.
 
 ```bash
-git worktree add presence-data origin/presence-data      # later: git -C presence-data fetch && checkout
-python3 -m knesset_pipeline.fetch_actions                # -> data/actions/actions_k26.csv (needs knesset.gov.il)
+dashboard/refresh.sh                                     # fetch the data branch + build -> dashboard/dist/
+dashboard/refresh.sh --published                         # after publishing: record it in the fetch log
+
+# single steps
 python3 dashboard/fetch_logos.py                         # party logos (needs upload.wikimedia.org)
-python3 dashboard/build.py --log                         # -> dashboard/dist/index.html (+ data.json)
+python3 dashboard/build.py                               # -> dashboard/dist/index.html (+ data.json)
 ```
 
-`--log` records the publication in `data/fetch_log.csv`; commit it so the fetch log knows what the dashboard shows.
+Actions are fetched by `.github/workflows/actions.yml` every 4 hours into `raw/actions/` on the `presence-data` branch.
+The published page is a snapshot, rebuilt and republished from `main` three times a day: merge page changes to `main`
+before publishing them, or the next refresh would replace them.
 
 Tabs: off-hours presence + ties between MKs; presence trend (lines by group, stacked bars per group split by MK);
 fixed patterns (most hours, earliest arrival / latest departure, arrival and departure bins, hour and weekday);

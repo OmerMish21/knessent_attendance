@@ -1,0 +1,82 @@
+# MK actions (plenum votes, queries, bills) from the Knesset OData API, every 4 hours.
+# Writes raw/actions/actions_k26.csv and logs/actions.csv to the `presence-data` branch. Only new votes
+# are fetched. GitHub may run the schedule late, which is fine at this pace.
+# Dispatched with `dashboard_until`, it only records that the dashboard was published
+# (see dashboard/refresh.sh --published).
+name: actions-fetch
+
+on:
+  schedule:
+    - cron: "37 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      dashboard_until:
+        description: "Dashboard published with presence until (ISO time). Empty = fetch actions."
+        default: ""
+  push:                   # smoke test: fetch, nothing committed
+    branches: ["claude/**"]
+    paths: ["knesset_pipeline/fetch_actions.py", ".github/workflows/actions.yml"]
+
+permissions:
+  contents: write   # push to presence-data
+
+concurrency:
+  # publications get their own group, so a pending fetch can't cancel one
+  group: actions-fetch-${{ github.event_name == 'push' && github.ref || inputs.dashboard_until || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DASHBOARD_UNTIL: ${{ inputs.dashboard_until }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Check out data branch
+        run: |
+          git config --global user.name "presence-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin presence-data
+          git worktree add data-branch -B presence-data FETCH_HEAD
+      - name: Record dashboard publication
+        if: env.DASHBOARD_UNTIL != ''
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from collector.fetch_log import record
+          until = datetime.fromisoformat(os.environ["DASHBOARD_UNTIL"])
+          record("dashboard", data_until=until.isoformat(), detail=f"פורסם עם נוכחות עד {until:%d.%m %H:%M}",
+                 path=Path("data-branch/logs/actions.csv"))
+          PY
+      - name: Fetch actions
+        id: fetch
+        if: env.DASHBOARD_UNTIL == ''
+        continue-on-error: true   # a failure is logged and committed first, then reported below
+        run: |
+          mkdir -p data-branch/raw/actions
+          [ -f data-branch/raw/actions/actions_k26.csv ] || cp data/actions/actions_k26.csv data-branch/raw/actions/
+          python -m knesset_pipeline.fetch_actions --attempts 8 \
+            --out data-branch/raw/actions/actions_k26.csv --log-file data-branch/logs/actions.csv
+      - name: Commit
+        if: github.event_name != 'push'
+        working-directory: data-branch
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -qm "actions $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            git push -q origin presence-data && exit 0
+            git pull -q --rebase origin presence-data
+            sleep $((i * 3))
+          done
+          exit 1
+      - name: Show result
+        run: cat data-branch/logs/actions.csv
+      - name: Report a failed fetch
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
