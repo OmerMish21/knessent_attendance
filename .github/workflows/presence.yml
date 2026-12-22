@@ -45,6 +45,7 @@ jobs:
       - name: Show result
         run: |
           head -c 600 /tmp/presence/raw/presence/*.jsonl; echo
+          python collector/fetch_log.py --data-dir /tmp/presence
           ! grep -q '"error"' /tmp/presence/raw/presence/*.jsonl
 
   collect:
@@ -68,7 +69,14 @@ jobs:
           fi
       - name: Poll and commit every block
         run: |
+          # Fetch log (README.md + fetch_log.csv on the data branch). Must never stop the collection.
+          fetch_log() {
+            git fetch -q --depth 1 origin main && git show FETCH_HEAD:data/fetch_log.csv > "$RUNNER_TEMP/manual.csv" \
+              || cp data/fetch_log.csv "$RUNNER_TEMP/manual.csv"
+            python collector/fetch_log.py --data-dir data-branch --manual "$RUNNER_TEMP/manual.csv"
+          }
           commit() {
+            fetch_log || echo "::warning::fetch log failed"
             ( cd data-branch
               git add -A
               git diff --cached --quiet && { echo "nothing to commit"; return 0; }
