@@ -22,10 +22,12 @@ python3 collector/presence_poller.py --once     # one poll, for cron/launchd
 No dependencies beyond Python 3.9+.
 
 ## In the cloud (GitHub Actions)
-`.github/workflows/presence.yml` runs hourly: one job polls every 5 minutes for ~55 minutes,
-then commits the raw files to the `presence-data` branch (orphan branch, data only).
-Scheduled runs start only once the workflow is on `main`. A push to the dev branch runs a
-one-poll smoke test instead. Expect a few minutes' gap around each hour boundary.
+`.github/workflows/presence.yml` keeps itself running: each run polls every 5 minutes for ~5.5 hours,
+commits to the `presence-data` branch (orphan, data only) after every ~55-minute block, then
+dispatches the next run. The hourly cron is only a backup that restarts the chain if it breaks,
+because GitHub delays or drops scheduled runs (an hourly cron fired only every 4-7 hours).
+To stop collecting, disable the workflow in the Actions tab. A push to a `claude/**` branch runs a
+one-poll smoke test instead.
 
 Output under `--data-dir` (default `data/`):
 - `raw/presence/YYYY-MM-DD.jsonl` — one line per poll (`captured_at` UTC, `status`, `payload`), failed polls are recorded with `error` so gaps are visible
