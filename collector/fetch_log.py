@@ -4,8 +4,9 @@
 Two inputs:
   - the collector's raw files (raw/presence/*.jsonl, raw/roster/*.json): one row per request,
     plus a "gap" row wherever no poll happened for more than GAP_MINUTES;
-  - data/fetch_log.csv: the sources that are fetched by hand (actions, MK profiles, logos) and
-    dashboard publications. fetch_actions.py and `dashboard/build.py --log` append to it via record().
+  - fetch logs written with record(): data/fetch_log.csv on main (sources fetched by hand: MK profiles,
+    logos) and logs/*.csv on the data branch (written by .github/workflows/actions.yml: action fetches
+    and dashboard publications).
 
 Two outputs, written next to the raw files on the `presence-data` branch after every collector block:
   - fetch_log.csv : the full log, oldest first
@@ -31,13 +32,14 @@ GAP_MINUTES = 20
 LATEST_ROWS = 60
 FIELDS = ["fetched_at_utc", "source", "status", "records", "data_until", "detail"]
 
+ACTIONS_CADENCE = "אוטומטי, כמה פעמים ביום"
 # source: (Hebrew name, where it comes from, how it is fetched, hours until it counts as out of date)
 SOURCES = {
     "presence": ("נוכחות במשכן", "אתר הכנסת", "אוטומטי, כל 5 דקות", GAP_MINUTES / 60),
     "roster": ("רשימת חברי הכנסת", "אתר הכנסת", "אוטומטי, פעם ביום", 26),
-    "plenum_votes": ("הצבעות במליאה", "OData של הכנסת", "ידני", 24),
-    "queries": ("שאילתות", "OData של הכנסת", "ידני", 24),
-    "bills": ("הצעות חוק", "OData של הכנסת", "ידני", 24),
+    "plenum_votes": ("הצבעות במליאה", "OData של הכנסת", ACTIONS_CADENCE, 24),
+    "queries": ("שאילתות", "OData של הכנסת", ACTIONS_CADENCE, 24),
+    "bills": ("הצעות חוק", "OData של הכנסת", ACTIONS_CADENCE, 24),
     "mk_profile": ("פרופיל חברי הכנסת", "אתר הכנסת וויקיפדיה", "ידני", 24 * 30),
     "party_logos": ("לוגואים של מפלגות", "ויקימדיה", "ידני", None),
 }
@@ -50,7 +52,8 @@ def row(at: datetime, source: str, status: str, records="", data_until="", detai
 
 
 def record(source: str, status: str = "ok", records="", data_until="", detail="", path: Path = MANUAL) -> None:
-    """Append one fetch to the hand-run log (data/fetch_log.csv)."""
+    """Append one fetch to a log file (default: the hand-run log)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
@@ -146,6 +149,8 @@ def render(rows: list[dict], now: datetime) -> str:
 
 def write(data_dir: Path, manual: Path, now: datetime) -> list[dict]:
     rows = presence_rows(data_dir) + roster_rows(data_dir) + read_manual(manual)
+    for f in sorted((data_dir / "logs").glob("*.csv")):
+        rows += read_manual(f)
     rows.sort(key=lambda r: r["fetched_at_utc"])
     with open(data_dir / "fetch_log.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, ["fetched_at_israel"] + FIELDS, lineterminator="\n")

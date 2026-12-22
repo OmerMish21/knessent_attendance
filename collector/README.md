@@ -38,9 +38,9 @@ Output under `--data-dir` (default `data/`):
 - `README.md` — status per source, what the dashboard shows, and the latest log rows (GitHub renders it on the branch page)
 - `fetch_log.csv` — every fetch from every source, including failures and gaps
 
-Presence and roster rows come from the raw files. Sources fetched by hand are logged in `data/fetch_log.csv`
-on `main`: `fetch_actions.py` appends to it, `dashboard/build.py --log` records a published dashboard, and other
-manual fetches (profiles, logos) call `record()`. Commit that file, otherwise the log doesn't see the fetch.
+Presence and roster rows come from the raw files. `.github/workflows/actions.yml` logs action fetches and dashboard
+publications to `logs/actions.csv` on the data branch. Sources fetched by hand (profiles, logos) are logged with
+`record()` in `data/fetch_log.csv` on `main`; commit that file, otherwise the log doesn't see the fetch.
 
 ## Open questions
 - Whether the site's bot protection lets non-browser clients through (works from a browser; untested from a script).
