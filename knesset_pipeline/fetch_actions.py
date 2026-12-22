@@ -19,6 +19,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from collector.fetch_log import IL, record  # noqa: E402
 
 V3 = "https://knesset.gov.il/Odata/ParliamentInfo.svc"
 V4 = "https://knesset.gov.il/OdataV4/ParliamentInfo"
@@ -65,16 +70,32 @@ def pages(url: str):
         url = (nxt if nxt.startswith("http") else V3 + "/" + nxt) if nxt else None
 
 
+def log_source(source: str, rows: list) -> None:
+    """One line in data/fetch_log.csv. OData times are Israel local time without an offset."""
+    last = max((r[1] for r in rows), default="")
+    record(source, "ok", len(rows), datetime.fromisoformat(last).replace(tzinfo=IL).isoformat() if last else "")
+
+
 def main() -> None:
+    try:
+        fetch()
+    except Exception as e:
+        record(CURRENT, "error", detail=e)
+        raise
+
+
+CURRENT = "plenum_votes"  # source being fetched, for the log when a fetch fails
+
+
+def fetch() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", default="2026-11-10")
     ap.add_argument("--knesset", type=int, default=26)
     ap.add_argument("--out", default="data/actions/actions_k26.csv")
     ap.add_argument("--cache", help="directory to keep fetched pages in (lets an interrupted run resume)")
     a = ap.parse_args()
-    global CACHE
+    global CACHE, CURRENT
     if a.cache:
-        from pathlib import Path
         CACHE = Path(a.cache)
         CACHE.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -92,17 +113,22 @@ def main() -> None:
             rows.append((r["MkId"], when[:19], "הצבעה במליאה", r["ResultDesc"], vid))
             n += 1
     print("vote results", n, file=sys.stderr)
+    log_source(CURRENT, rows)
     # queries
+    CURRENT, done = "queries", len(rows)
     for r in pages(q(V3, "KNS_Query", {"$filter": f"KnessetNum eq {a.knesset}", "$format": "json"})):
         if r.get("PersonID") and r.get("SubmitDate"):
             rows.append((r["PersonID"], r["SubmitDate"][:19], "שאילתה", r.get("TypeDesc") or "", r["QueryID"]))
     print("queries done", file=sys.stderr)
+    log_source(CURRENT, rows[done:])
+    CURRENT, done = "bills", len(rows)
     # bills of the term -> initiators
     bills = {b["BillID"]: b for b in pages(q(V3, "KNS_Bill", {"$filter": f"KnessetNum eq {a.knesset}", "$select": "BillID,SubTypeDesc", "$format": "json"}))}
     for r in pages(q(V3, "KNS_BillInitiator", {"$filter": f"LastUpdatedDate ge datetime'{a.since}T00:00:00'", "$format": "json"})):
         if r["BillID"] in bills and r.get("IsInitiator"):
             rows.append((r["PersonID"], r["LastUpdatedDate"][:19], "הצעת חוק", bills[r["BillID"]].get("SubTypeDesc") or "", r["BillID"]))
     print("bills done", file=sys.stderr)
+    log_source(CURRENT, rows[done:])
     with open(a.out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["mk_id", "ts", "action_type", "detail", "source_id"])

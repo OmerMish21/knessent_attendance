@@ -33,6 +33,15 @@ Output under `--data-dir` (default `data/`):
 - `raw/presence/YYYY-MM-DD.jsonl` — one line per poll (`captured_at` UTC, `status`, `payload`), failed polls are recorded with `error` so gaps are visible
 - `raw/roster/YYYY-MM-DD.json` — roster once per UTC day
 
+## Fetch log
+`collector/fetch_log.py` runs after every block and writes to the root of the `presence-data` branch:
+- `README.md` — status per source, what the dashboard shows, and the latest log rows (GitHub renders it on the branch page)
+- `fetch_log.csv` — every fetch from every source, including failures and gaps
+
+Presence and roster rows come from the raw files. Sources fetched by hand are logged in `data/fetch_log.csv`
+on `main`: `fetch_actions.py` appends to it, `dashboard/build.py --log` records a published dashboard, and other
+manual fetches (profiles, logos) call `record()`. Commit that file, otherwise the log doesn't see the fetch.
+
 ## Open questions
 - Whether the site's bot protection lets non-browser clients through (works from a browser; untested from a script).
 - Whether non-Israeli / datacenter IPs are blocked (matters for cloud hosting).
