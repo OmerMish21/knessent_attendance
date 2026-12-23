@@ -549,7 +549,7 @@ function barH(el, rows, opt={}){
     const hit=svgEl('rect',{x:0,y:y-3,width:f.w,height:rh,fill:'transparent'},f.svg);
     hit.addEventListener('mousemove',ev=>showTip(r.tip||`<b>${esc(r.label)}</b>: ${(opt.fmtV||fmt)(r.value)}`,ev)); hit.addEventListener('mouseleave',hideTip); });
 }
-function legend(el, items){ el.innerHTML = items.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join(''); }
+function legend(el, items){ el.innerHTML = items.map(([n,c,mk])=>`<span><i style="background:${c}"></i>${mk!=null? mkLink(MK[mk]) : esc(n)}</span>`).join(''); }
 
 
 
@@ -632,9 +632,9 @@ function renderTrend(){
     const val=s=>SIT.reduce((x,d)=>{ const b=(s.m.i*DAYS+d)*24; for(let h=0;h<24;h++) x+=hourMin[b+h]; return x; },0);
     let pick = F.mks.size? S.stats.filter(s=>F.mks.has(s.m.i)) : S.stats.slice().sort((a,b)=>val(b)-val(a)).slice(0,8);
     pick = pick.slice(0,12);
-    groupsList = pick.map((s,i)=>({name:s.m.mk_name, arr:[s], color:css(SLOTS12[i]), party:s.m.party}));
+    groupsList = pick.map((s,i)=>({name:s.m.mk_name, arr:[s], color:css(SLOTS12[i]), party:s.m.party, mk:s.m.i}));
     if (S.stats.length>pick.length) groupsList.push({name:'ממוצע כל הנבחרים', arr:S.stats, color:css('--other'), width:3});
-    legend($('segLegend'), groupsList.map(g=>[g.name, g.color]));
+    legend($('segLegend'), groupsList.map(g=>[g.name, g.color, g.mk]));
     $('segLegend').innerHTML += F.mks.size? '' : ' <span class="note">8 הח״כים עם הכי הרבה שעות. לבחירה לפי שם: פילטר ״חברי כנסת״ למעלה.</span>';
   } else groupsList = list.map(g=>({name:g, arr:by.get(g), color:segColor(seg,g)}));
   const series=groupsList.map(G=>{ const arr=G.arr, sums=new Float64Array(keys.length), sit=new Float64Array(keys.length);
@@ -663,9 +663,9 @@ function renderStack(){
   bars.forEach((b,i)=>{ const y=f.m.t+i*rh+5, hgt=rh-10, col=segColor(seg,b.g);
     if (seg==='party' && LOGOS[b.g]) svgEl('image',{href:LOGOS[b.g],x:f.m.l-44,y:y-2,width:38,height:hgt+4,preserveAspectRatio:'xMidYMid meet'},f.svg);
     const lab=svgEl('text',{x:f.m.l-(seg==='party'?50:8),y:y+hgt/2+4,'text-anchor':'end',class:'lbl'},f.svg); lab.textContent=`${b.g} (${b.segs.length}/${b.n})`;
-    let x=f.m.l; b.segs.forEach((sg,j)=>{ const w=X(sg.v); const r=svgEl('rect',{x,y,width:Math.max(.5,w-1.5),height:hgt,rx:2,fill:col,'fill-opacity':j%2?.72:1},f.svg);
+    let x=f.m.l; b.segs.forEach((sg,j)=>{ const w=X(sg.v); const r=svgEl('rect',{x,y,width:Math.max(.5,w-1.5),height:hgt,rx:2,fill:col,'fill-opacity':j%2?.72:1,'data-mk-link':sg.s.m.i,style:'cursor:pointer'},f.svg);
       r.addEventListener('mousemove',ev=>showTip(`<div>${badge(sg.s.m.party,18)}<b>${esc(sg.s.m.mk_name)}</b></div><div>${fmt(sg.s.hours)} שעות · ${fmt(sg.s.avgDaily)} ליום כנס</div>`,ev)); r.addEventListener('mouseleave',hideTip);
-      if (w>70){ const t=svgEl('text',{x:x+w/2,y:y+hgt/2+4,'text-anchor':'middle',style:'fill:#fff;font-size:11px;font-weight:500'},f.svg); t.textContent=sg.s.m.mk_name.split(' ').slice(-1)[0]; }
+      if (w>70){ const t=svgEl('text',{x:x+w/2,y:y+hgt/2+4,'text-anchor':'middle','data-mk-link':sg.s.m.i,style:'fill:#fff;font-size:11px;font-weight:500;cursor:pointer'},f.svg); t.textContent=sg.s.m.mk_name.split(' ').slice(-1)[0]; }
       x+=w; });
     const v=svgEl('text',{x:x+6,y:y+hgt/2+4,'text-anchor':'start',class:'lbl',style:'font-weight:700'},f.svg); v.textContent=fmt(b.total, b.total<10?1:0); });
 }
@@ -813,25 +813,25 @@ function renderBubble(){
   const defs=svgEl('defs',{},f.svg), pat={}; Object.keys(LOGOS).forEach((p,i)=>{ const pt=svgEl('pattern',{id:'lg'+i,patternContentUnits:'objectBoundingBox',width:1,height:1},defs);
     svgEl('rect',{width:1,height:1,fill:'#fff'},pt); svgEl('image',{href:LOGOS[p],x:.14,y:.14,width:.72,height:.72,preserveAspectRatio:'xMidYMid meet'},pt); pat[p]='url(#lg'+i+')'; });
   if (isMk || by==='party'){ const ps=[...new Set(pts.map(p=>p.party))].sort((a,b)=>SEG_ORDER.party.indexOf(a)-SEG_ORDER.party.indexOf(b)); $('bubbleLegend').innerHTML=ps.map(p=>`<span>${badge(p,18)}${esc(p)}</span>`).join(''); }
-  else legend($('bubbleLegend'), pts.map(p=>[p.label,p.color]));
+  else legend($('bubbleLegend'), pts.map(p=>[p.label,p.color,p.s?p.s.m.i:undefined]));
   pts.slice().sort((a,b)=>b.size-a.size).forEach(p=>{ const cx=X(p.hours), cy=Y(p.act), r=R(p.size), g=svgEl('g',{style:'cursor:pointer'},f.svg);
     if (p.party && pat[p.party]) svgEl('circle',{cx,cy,r,fill:pat[p.party],stroke:p.color,'stroke-width':highlighted.has(p.label)?4:2},g);
     else svgEl('circle',{cx,cy,r,fill:p.color,'fill-opacity':.85,stroke:css('--surface'),'stroke-width':1.5},g);
     g.addEventListener('mousemove',ev=>showTip(p.tip,ev)); g.addEventListener('mouseleave',hideTip);
-    g.addEventListener('click',()=>{ highlighted.has(p.label)?highlighted.delete(p.label):highlighted.add(p.label); renderBubble(); }); });
+    g.addEventListener('click',()=>{ if (p.s){ openProfile(p.s.m.i); return; } highlighted.has(p.label)?highlighted.delete(p.label):highlighted.add(p.label); renderBubble(); }); });
   const labelSet=new Set(highlighted);
   if (!isMk) pts.forEach(p=>labelSet.add(p.label));
   else { pts.slice().sort((a,b)=>(b.hours/xmax+b.act/ymax)-(a.hours/xmax+a.act/ymax)).slice(0,3).forEach(p=>labelSet.add(p.label)); pts.slice().sort((a,b)=>(b.hours/xmax-b.act/ymax)-(a.hours/xmax-a.act/ymax)).slice(0,2).forEach(p=>labelSet.add(p.label)); }
   const placed=[];
   pts.filter(p=>labelSet.has(p.label)).sort((a,b)=>Y(a.act)-Y(b.act)).forEach(p=>{ const rr=R(p.size); let x=X(p.hours)-rr-4, y=Y(p.act)+4, anchor='end';
     if (x<f.m.l+90){ x=X(p.hours)+rr+4; anchor='start'; } while (placed.some(q=>Math.abs(q.x-x)<80 && Math.abs(q.y-y)<14)) y+=14; placed.push({x,y});
-    const t=svgEl('text',{x,y,'text-anchor':anchor,class:'lbl',style:`font-weight:500;paint-order:stroke;stroke:${css('--surface')};stroke-width:3px`},f.svg); t.textContent=p.label; });
+    const t=svgEl('text',{x,y,'text-anchor':anchor,class:'lbl'+(p.s?' mklink':''),style:`font-weight:500;paint-order:stroke;stroke:${css('--surface')};stroke-width:3px`},f.svg); t.textContent=p.label; if (p.s) t.setAttribute('data-mk-link',p.s.m.i); });
 }
 function renderBreakdown(){
   const by=$('pointBy').value, el=$('brkChart'), typeCols=ALL.action_types.map((t,i)=>css(SLOTS[i]));
   legend($('brkLegend'), ALL.action_types.map((t,i)=>[t,typeCols[i]]).filter((x,i)=>typeOn[i]));
   let rows;
-  if (by==='mk'){ rows=S.stats.filter(s=>s.nAct>0).sort((a,b)=>b.nAct-a.nAct).slice(0,25).map(s=>({label:s.m.mk_name, party:s.m.party, vals:[...s.act]}));
+  if (by==='mk'){ rows=S.stats.filter(s=>s.nAct>0).sort((a,b)=>b.nAct-a.nAct).slice(0,25).map(s=>({label:s.m.mk_name, mk:s.m.i, party:s.m.party, vals:[...s.act]}));
     $('brkSub').textContent='25 הח״כים עם הכי הרבה פעולות בטווח.'; }
   else { const {list,by:g}=groups(by); rows=list.map(k=>{ const a=g.get(k), n=a.length; return {label:`${k} (${n})`, party: by==='party'?k:null, vals:ALL.action_types.map((t,i)=>a.reduce((x,s)=>x+s.act[i],0)/n)}; });
     $('brkSub').textContent='ממוצע פעולות לח״כ בכל קבוצה.'; }
@@ -842,7 +842,7 @@ function renderBreakdown(){
   for(let i=0;i<=nt;i++){ const x=f.m.l+f.iw*i/nt; svgEl('line',{x1:x,x2:x,y1:f.m.t,y2:f.m.t+rows.length*rh,stroke:i?css('--grid'):css('--axis')},f.svg); const t=svgEl('text',{x,y:f.h-6,'text-anchor':'middle'},f.svg); t.textContent=fmt(max*i/nt, max/nt<1?1:0); }
   rows.forEach((r,i)=>{ const y=f.m.t+i*rh+4, hgt=rh-8; let x=f.m.l;
     if (logo && r.party && LOGOS[r.party]) svgEl('image',{href:LOGOS[r.party],x:f.m.l-38,y:y-2,width:32,height:hgt+4,preserveAspectRatio:'xMidYMid meet'},f.svg);
-    const lab=svgEl('text',{x:f.m.l-(logo?44:8),y:y+hgt/2+4,'text-anchor':'end',class:'lbl'},f.svg); lab.textContent=r.label;
+    const lab=svgEl('text',{x:f.m.l-(logo?44:8),y:y+hgt/2+4,'text-anchor':'end',class:'lbl'+(r.mk!=null?' mklink':'')},f.svg); lab.textContent=r.label; if (r.mk!=null) lab.setAttribute('data-mk-link',r.mk);
     r.vals.forEach((v,t)=>{ if(!typeOn[t]||!v) return; const w=f.iw*v/max; const rc=svgEl('rect',{x,y,width:Math.max(.5,w-1.5),height:hgt,rx:2,fill:typeCols[t]},f.svg);
       rc.addEventListener('mousemove',ev=>showTip(`<b>${esc(r.label)}</b><div>${esc(ALL.action_types[t])}: ${fmt(v, v<10&&by!=='mk'?1:0)}</div>`,ev)); rc.addEventListener('mouseleave',hideTip); x+=w; });
     const tv=svgEl('text',{x:x+6,y:y+hgt/2+4,'text-anchor':'start',class:'lbl',style:'font-weight:700'},f.svg); tv.textContent=fmt(r.tot, r.tot<10&&by!=='mk'?1:0); });
@@ -905,7 +905,7 @@ function renderClusters(){
   const SX=v=>f.m.l+16+(f.iw-32)*(v-x0)/((x1-x0)||1), SY=v=>f.m.t+16+(f.ih-32)*(1-(v-y0)/((y1-y0)||1));
   order.forEach((c,ci)=>{ const pts=st.map((s,i)=>fit.lab[i]===c?[SX(P[i][0]),SY(P[i][1])]:null).filter(Boolean), hh=hull(pts); if(hh.length>=3) svgEl('path',{d:'M'+hh.map(p=>p.join(',')).join('L')+'Z',fill:css(SLOTS[ci%8]),'fill-opacity':.13,stroke:css(SLOTS[ci%8]),'stroke-opacity':.6,'stroke-width':1.5,'stroke-linejoin':'round'},f.svg); });
   const defs=svgEl('defs',{},f.svg), pat={}; Object.keys(LOGOS).forEach((p,i)=>{ const pt=svgEl('pattern',{id:'cl'+i,patternContentUnits:'objectBoundingBox',width:1,height:1},defs); svgEl('rect',{width:1,height:1,fill:'#fff'},pt); svgEl('image',{href:LOGOS[p],x:.12,y:.12,width:.76,height:.76,preserveAspectRatio:'xMidYMid meet'},pt); pat[p]='url(#cl'+i+')'; });
-  st.forEach((s,i)=>{ const ci=rank.get(fit.lab[i]); const c=svgEl('circle',{cx:SX(P[i][0]),cy:SY(P[i][1]),r:9,fill:pat[s.m.party]||partyColor(s.m.party),stroke:css(SLOTS[ci%8]),'stroke-width':2.5,style:'cursor:pointer'},f.svg);
+  st.forEach((s,i)=>{ const ci=rank.get(fit.lab[i]); const c=svgEl('circle',{cx:SX(P[i][0]),cy:SY(P[i][1]),r:9,fill:pat[s.m.party]||partyColor(s.m.party),stroke:css(SLOTS[ci%8]),'stroke-width':2.5,style:'cursor:pointer','data-mk-link':s.m.i},f.svg);
     c.addEventListener('mousemove',ev=>showTip(`<div>${badge(s.m.party,18)}<b>${esc(s.m.mk_name)}</b></div><div>קבוצה ${ci+1} · גיל ${s.m.age??'–'} · הגעה ${hhmm(s.arr)}</div>`,ev)); c.addEventListener('mouseleave',hideTip); });
   order.forEach((c,ci)=>{ const idx=st.map((s,i)=>fit.lab[i]===c?i:-1).filter(i=>i>=0), cx=idx.reduce((a,i)=>a+SX(P[i][0]),0)/idx.length, cy=idx.reduce((a,i)=>a+SY(P[i][1]),0)/idx.length;
     svgEl('circle',{cx,cy,r:13,fill:css(SLOTS[ci%8])},f.svg); const t=svgEl('text',{x:cx,y:cy+5,'text-anchor':'middle',style:'fill:#fff;font-size:14px;font-weight:800'},f.svg); t.textContent=ci+1; });
@@ -926,8 +926,8 @@ function renderAnomalies(){
   if (!top.length){ $('anomChart').innerHTML='<div class="empty">אין מספיק נוכחות בטווח</div>'; $('anomProfile').innerHTML=''; $('anomLegend').innerHTML=''; }
   else { barH($('anomChart'), top.map(r=>({label:r.s.m.mk_name, mk:r.s.m.i, value:r.q, color:partyColor(r.s.m.party), party:r.s.m.party, tip:`<div>${badge(r.s.m.party,18)}<b>${esc(r.s.m.mk_name)}</b></div><div>${fmt(r.q)}% מהשעות בשעות שקטות</div><div>${fmt(r.quiet/60)} מתוך ${fmt(r.tot/60)} שעות</div>`})), {lw:150, fmtV:v=>fmt0(v)+'%', fmtX:v=>fmt0(v)+'%', logo:true});
     const hours=[...Array(24).keys()], prof=a=>{ const tot=a.reduce((x,s)=>x+s.hours*60,0)||1; return hours.map(h=>100*a.reduce((x,s)=>x+s.hp[h],0)/tot); };
-    const series=top.slice(0,3).map((r,i)=>({name:r.s.m.mk_name,color:css(SLOTS[i]),values:prof([r.s])})).concat([{name:'כלל הח״כים',color:css('--other'),values:prof(st),width:3}]);
-    lineChart($('anomProfile'), hours.map(h=>h+':00'), series, {fmtTip:v=>fmt(v)+'%', fmtY:v=>fmt0(v)+'%'}); legend($('anomLegend'), series.map(s=>[s.name,s.color])); }
+    const series=top.slice(0,3).map((r,i)=>({name:r.s.m.mk_name,mk:r.s.m.i,color:css(SLOTS[i]),values:prof([r.s])})).concat([{name:'כלל הח״כים',color:css('--other'),values:prof(st),width:3}]);
+    lineChart($('anomProfile'), hours.map(h=>h+':00'), series, {fmtTip:v=>fmt(v)+'%', fmtY:v=>fmt0(v)+'%'}); legend($('anomLegend'), series.map(s=>[s.name,s.color,s.mk])); }
   renderNetwork(quiet);
 }
 const MIN_DAYS=5, ZT=3;
@@ -960,9 +960,9 @@ function renderNetwork(quiet){
     const pth=svgEl('path',{d:`M${A[0]},${A[1]} Q${cx},${cy} ${B[0]},${B[1]}`,fill:'none',stroke:cross?css('--s2'):css('--s1'),'stroke-width':sig?2+2.5*p.z/zmax:1.2,'stroke-opacity':sig?.9:.3,style:'cursor:pointer'},f.svg);
     pth.addEventListener('mousemove',ev=>showTip(`<b>${esc(p.a.m.mk_name)} ↔ ${esc(p.b.m.mk_name)}</b><div>${mode==='quiet'?'שעות שקטות משותפות':'סנכרונים'}: ${fmt0(p.obs)} (צפוי ${fmt(p.exp)}) · z=${fmt(p.z)}</div>`,ev)); pth.addEventListener('mouseleave',hideTip); });
   const defs=svgEl('defs',{},f.svg), pat={}; Object.keys(LOGOS).forEach((p,i)=>{ const pt=svgEl('pattern',{id:'nt'+i,patternContentUnits:'objectBoundingBox',width:1,height:1},defs); svgEl('rect',{width:1,height:1,fill:'#fff'},pt); svgEl('image',{href:LOGOS[p],x:.1,y:.1,width:.8,height:.8,preserveAspectRatio:'xMidYMid meet'},pt); pat[p]='url(#nt'+i+')'; });
-  ring.forEach(n=>{ const [x,y,a]=pos.get(n), on=linked.has(n), g=svgEl('g',{},f.svg);
+  ring.forEach(n=>{ const [x,y,a]=pos.get(n), on=linked.has(n), g=svgEl('g',{'data-mk-link':n.m.i,style:'cursor:pointer'},f.svg);
     svgEl('circle',{cx:x,cy:y,r:on?9:3.5,fill:on&&pat[n.m.party]?pat[n.m.party]:partyColor(n.m.party),stroke:on?partyColor(n.m.party):css('--surface'),'stroke-width':on?2:1,opacity:on?1:.5},g);
-    if (named.has(n)){ const flip=Math.cos(a)<0; const t=svgEl('text',{x:x+Math.cos(a)*14,y:y+Math.sin(a)*14+4,'text-anchor':flip?'end':'start',class:'lbl',style:'font-size:11px'},g); t.textContent=n.m.mk_name; }
+    if (named.has(n)){ const flip=Math.cos(a)<0; const t=svgEl('text',{x:x+Math.cos(a)*14,y:y+Math.sin(a)*14+4,'text-anchor':flip?'end':'start',class:'lbl mklink',style:'font-size:11px'},g); t.textContent=n.m.mk_name; }
     g.addEventListener('mousemove',ev=>showTip(`<div>${badge(n.m.party,18)}<b>${esc(n.m.mk_name)}</b></div><div>${esc(n.m.party_full)}</div>`,ev)); g.addEventListener('mouseleave',hideTip); });
   tb.innerHTML=`<caption>${strong? `${strong} זוגות מעבר למקרי (z ≥ ${ZT}). כתום = בין מפלגות.` : `אין זוג מעבר למקרי (z ≥ ${ZT}) בטווח הזה.`}</caption>
     <thead><tr><th>זוג</th><th>בפועל</th><th>צפוי</th><th>z</th></tr></thead><tbody>${pairs.slice(0,30).map(p=>`<tr class="${p.z>=ZT?'sig':''}"><td>${badge(p.a.m.party,14)}${mkLink(p.a.m)} ↔ ${badge(p.b.m.party,14)}${mkLink(p.b.m)}</td><td>${fmt0(p.obs)}</td><td>${fmt(p.exp)}</td><td><b>${fmt(p.z)}</b></td></tr>`).join('')}</tbody>`;
