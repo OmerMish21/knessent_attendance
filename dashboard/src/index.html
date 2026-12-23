@@ -157,6 +157,9 @@ table.cmp tr.facts-row td{background:var(--chip)}
 .mbar{display:block;height:5px;background:var(--grid);border-radius:3px;margin-top:3px;width:100%;min-width:70px}
 .mbar i{display:block;height:100%;border-radius:3px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:0}
+.zoombar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 0 4px}
+.zoombar .f{flex-direction:row;align-items:center;gap:6px}
+.zoombar input{width:78px}
 </style>
 </head>
 <body>
@@ -291,6 +294,12 @@ table.cmp tr.facts-row td{background:var(--chip)}
           </div>
         </header>
         <div class="legend" id="bubbleLegend"></div>
+        <div class="zoombar" id="bubbleZoom">
+          <span class="f">טווח X (שעות): <input type="number" id="bx0" step="any" placeholder="מ-"> – <input type="number" id="bx1" step="any" placeholder="עד"></span>
+          <span class="f">טווח Y (פעולות): <input type="number" id="by0" step="any" placeholder="מ-"> – <input type="number" id="by1" step="any" placeholder="עד"></span>
+          <button id="bzReset" class="link">איפוס טווח</button>
+          <span class="note" id="bzNote"></span>
+        </div>
         <div class="chart" id="bubbleChart"></div>
         <p class="note">גודל הנקודה = ממוצע שעות ביום שבו הח״כ הגיע. הקווים המקווקווים = חציון.</p>
       </section>
@@ -485,11 +494,11 @@ function makeMkDD(){
   const names=MK.slice().sort((a,b)=>a.mk_name.localeCompare(b.mk_name,'he')), sum=()=>'חברי כנסת: '+(F.mks.size? (F.mks.size===1? MK[[...F.mks][0]].mk_name : F.mks.size+' נבחרו') :'הכל (חיפוש לפי שם)');
   d.innerHTML=`<summary>${sum()}</summary><div class="menu"><input type="search" placeholder="חיפוש שם"><div class="mini"><button class="link" data-none>נקה בחירה</button></div>${
     names.map(m=>`<label data-name="${esc(m.mk_name)}"><input type="checkbox" data-mk="${m.i}" ${F.mks.has(m.i)?'checked':''}>${badge(m.party,14)}${esc(m.mk_name)}</label>`).join('')}</div>`;
-  d.addEventListener('toggle',()=>{ if(d.open) setTimeout(()=>d.querySelector('input[type=search]').focus(),0); });
+  d.addEventListener('toggle',()=>{ if(!d.open) return; const q=d.querySelector('input[type=search]'); q.value=''; d.querySelectorAll('label[data-name]').forEach(l=>l.style.display=''); setTimeout(()=>q.focus(),0); });
   d.querySelector('input[type=search]').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const l=[...d.querySelectorAll('label[data-name]')].find(x=>x.style.display!=='none'); if(l){ const c=l.querySelector('input'); c.checked=!c.checked; c.dispatchEvent(new Event('change',{bubbles:true})); } });
   d.querySelector('input[type=search]').addEventListener('input',e=>{ const q=e.target.value; d.querySelectorAll('label[data-name]').forEach(l=>l.style.display=l.dataset.name.includes(q)?'':'none'); });
   d.querySelector('[data-none]').onclick=e=>{e.preventDefault(); d.querySelectorAll('input[data-mk]').forEach(c=>c.checked=false); F.mks=new Set(); d.querySelector('summary').textContent=sum(); update();};
-  d.addEventListener('change',e=>{ if(!e.target.dataset.mk) return; F.mks=new Set([...d.querySelectorAll('input[data-mk]:checked')].map(c=>+c.dataset.mk)); d.querySelector('summary').textContent=sum(); update(); });
+  d.addEventListener('change',e=>{ if(!e.target.dataset.mk) return; F.mks=new Set([...d.querySelectorAll('input[data-mk]:checked')].map(c=>+c.dataset.mk)); if (F.mks.size) { PROFS=[...F.mks].slice(0,PMAX); syncProfDD(); } d.querySelector('summary').textContent=sum(); update(); });
   return d; }
 function selectedMKs(){
   return MK.filter(m=>{ for (const k in F.cat) if (F.cat[k] && !F.cat[k].has(m[k])) return false;
@@ -537,7 +546,24 @@ function yAxis(f, max, ticks, fmtY){
     const t=svgEl('text',{x:f.m.l-6,y:y+4,'text-anchor':'end'},g); t.textContent=fmtY(v); }
 }
 // line chart; series: [{name,color,values:[..]}], xs labels
+// horizontal drag-to-zoom on a chart frame: calls done(px0, px1) with plot x positions
+function xBrush(f, target, done, reset){
+  const band=svgEl('rect',{y:f.m.t,height:f.ih,fill:css('--accent'),'fill-opacity':.13,stroke:css('--accent'),'stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'},f.svg);
+  const px=ev=>{ const r=f.svg.getBoundingClientRect(); return Math.max(f.m.l,Math.min(f.m.l+f.iw,ev.clientX-r.left)); };
+  let d=null;
+  const move=ev=>{ if(d==null) return; const x=px(ev); band.setAttribute('x',Math.min(x,d)); band.setAttribute('width',Math.abs(x-d)); band.setAttribute('visibility','visible'); };
+  const up=ev=>{ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); if(d==null) return; const x=px(ev), a=d; d=null; band.setAttribute('visibility','hidden'); if (Math.abs(x-a)>=10) done(Math.min(a,x), Math.max(a,x)); };
+  target.addEventListener('pointerdown',ev=>{ if(ev.button!==0 || (ev.target.closest && ev.target.closest('[data-mk-link]'))) return; const r=f.svg.getBoundingClientRect(), x=ev.clientX-r.left; if (x<f.m.l || x>f.m.l+f.iw) return; ev.preventDefault(); d=px(ev); window.addEventListener('pointermove',move); window.addEventListener('pointerup',up); });
+  if (reset){ target.addEventListener('dblclick',reset);
+    const b=svgEl('text',{x:f.m.l+f.iw-2,y:f.m.t+12,'text-anchor':'end',class:'zoomreset',style:'cursor:pointer;font-size:12px;font-weight:700'},f.svg); b.textContent='↺ איפוס זום';
+    b.addEventListener('pointerdown',ev=>ev.stopPropagation()); b.addEventListener('click',reset); }
+}
 function lineChart(el, xs, series, opt={}){
+  const sig=xs.length+'|'+xs[0]+'|'+xs[xs.length-1]+'|'+series.length;
+  if (el._zsig!==sig){ el._zoom=null; el._zsig=sig; }
+  el._lc=[xs,series,opt]; const Z=el._zoom, off=Z?Z[0]:0;
+  if (Z){ xs=xs.slice(Z[0],Z[1]+1); series=series.map(s=>Object.assign({},s,{values:s.values.slice(Z[0],Z[1]+1)}));
+    opt=Object.assign({},opt,{bands: opt.bands&&opt.bands.map(([a,b])=>[a-off,b-off]).filter(([a,b])=>b>0&&a<xs.length-1).map(([a,b])=>[Math.max(0,a),Math.min(xs.length-1,b)]), tipX: opt.tipX&&(i=>opt.tipX(i+off)), points: opt.points || xs.length<40}); }
   const f=frame(el, opt.h||240, {t:10,r:12,b:28,l:40});
   const max = opt.max || niceMax(Math.max(1e-9,...series.flatMap(s=>s.values.filter(v=>v!=null))));
   if (opt.bands) opt.bands.forEach(([a,b])=>{ const x1=f.m.l+f.iw*a/(xs.length-1||1), x2=f.m.l+f.iw*b/(xs.length-1||1); svgEl('rect',{x:Math.min(x1,x2),y:f.m.t,width:Math.max(2,Math.abs(x2-x1)),height:f.ih,fill:css('--grid'),opacity:.7},f.svg); });
@@ -556,6 +582,8 @@ function lineChart(el, xs, series, opt={}){
     const rows = series.filter(s=>!s.noTip).map(s=>`<div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color}"></i> ${esc(s.name)}: <b>${s.values[i]==null?'–':(opt.fmtTip||fmt)(s.values[i])}</b></div>`).join('');
     showTip(`<b>${esc(opt.tipX?opt.tipX(i):xs[i])}</b>${rows}`, ev); });
   hit.addEventListener('mouseleave',()=>{cross.setAttribute('visibility','hidden');hideTip();});
+  if (xs.length>3) xBrush(f, hit, (a,b)=>{ const st=f.iw/(xs.length-1||1), i0=Math.round((a-f.m.l)/st), i1=Math.round((b-f.m.l)/st); if (i1-i0<1) return; hideTip(); el._zoom=[off+i0, off+i1]; lineChart(el, ...el._lc); },
+    Z? ()=>{ el._zoom=null; lineChart(el, ...el._lc); } : null);
 }
 // grouped vertical bars: cats on x, series each a bar
 function columnChart(el, cats, series, opt={}){
@@ -709,7 +737,7 @@ function renderStack(){
 }
 
 // ---------- patterns ----------
-const mkLink = (m, extra='') => `<a class="mklink" href="#profile" data-mk-link="${m.i}"${extra}>${esc(m.mk_name)}</a>`;
+const mkLink = (m, extra='') => `<span class="mklink" role="link" tabindex="0" data-mk-link="${m.i}"${extra}>${esc(m.mk_name)}</span>`;
 const DAYN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 function leaderCharts(elTop, elEarly, elLate, n, key='avgDaily'){
   const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b[key]-a[key]).slice(0,n);
@@ -727,9 +755,10 @@ function leaderCharts(elTop, elEarly, elLate, n, key='avgDaily'){
 let HATCH=0;
 function gantt(el, rows, opt={}){
   if (!rows.length){ el.innerHTML='<div class="empty">'+(opt.empty||'אין נוכחות')+'</div>'; return; }
-  const rh=opt.rh||20, logo=opt.logo!==false, lw=(opt.lw||150)+(logo?36:0), h0=opt.h0??6, h1=opt.h1??24;
+  const sig=(opt.h0??6)+'|'+(opt.h1??24); if (el._gsig!==sig){ el._gz=null; el._gsig=sig; } el._ga=[rows,opt];
+  const rh=opt.rh||20, logo=opt.logo!==false, lw=(opt.lw||150)+(logo?36:0), h0=el._gz?el._gz[0]:(opt.h0??6), h1=el._gz?el._gz[1]:(opt.h1??24);
   const f=frame(el, rows.length*rh+30, {t:6,r:16,b:22,l:lw}), X=m=>f.m.l+f.iw*(m/60-h0)/(h1-h0);
-  const step=(h1-h0)>12?2:1;
+  const step=(h1-h0)>12?2:(h1-h0)>5?1:(h1-h0)>2?0.5:0.25;
   const defs=svgEl('defs',{},f.svg), pt=svgEl('pattern',{id:'hatch'+(++HATCH),patternUnits:'userSpaceOnUse',width:6,height:6,patternTransform:'rotate(45)'},defs);
   svgEl('rect',{width:6,height:6,fill:css('--chip')},pt); svgEl('line',{x1:0,y1:0,x2:0,y2:6,stroke:css('--axis'),'stroke-width':1.5},pt); const hatch='url(#hatch'+HATCH+')';
   const band=(a,b,y,hh)=>{ const x1=X(Math.max(a,h0*60)), x2=X(Math.min(b,h1*60)); if(x2>x1){ const r=svgEl('rect',{x:x1,y,width:x2-x1,height:hh,fill:hatch,opacity:.8},f.svg); r.addEventListener('mousemove',ev=>showTip(`<b>אין נתונים</b><div>${hhmm(a)}–${hhmm(b)}: האוסף לא רץ, לא היעדרות</div>`,ev)); r.addEventListener('mouseleave',hideTip); } };
@@ -743,6 +772,8 @@ function gantt(el, rows, opt={}){
     r.ivs.forEach(([a,b])=>{ const x1=X(Math.max(a,h0*60)), x2=X(Math.min(b,h1*60)); if (x2<=x1) return;
       const p=svgEl('rect',{x:x1,y,width:Math.max(2,x2-x1),height:bh,rx:Math.min(4,bh/2),fill:r.color},f.svg);
       p.addEventListener('mousemove',ev=>showTip(`<b>${esc(r.label)}</b><div>${hhmm(a)}–${hhmm(b)} · ${fmt((b-a)/60)} שעות</div>`,ev)); p.addEventListener('mouseleave',hideTip); }); });
+  xBrush(f, f.svg, (a,b)=>{ const hh=px=>h0+(h1-h0)*(px-f.m.l)/f.iw, z0=hh(a), z1=hh(b); if (z1-z0<0.25) return; hideTip(); el._gz=[z0,z1]; gantt(el, ...el._ga); },
+    el._gz? ()=>{ el._gz=null; gantt(el, ...el._ga); } : null);
 }
 function renderGantt(){
   const dsel=$('ganttDay'), days=S.sitting.slice().reverse(), prev=dsel.value;
@@ -757,8 +788,10 @@ function renderGantt(){
 }
 let PROFS=[];
 const PMAX=6;
-function openProfile(i){ PROFS=[i]; syncProfDD(); showTab('profile'); window.scrollTo({top:$('tabs').offsetTop-70,behavior:'smooth'}); }
-document.addEventListener('click',e=>{ const a=e.target.closest('[data-mk-link]'); if(!a) return; e.preventDefault(); hideTip(); openProfile(+a.getAttribute('data-mk-link')); });
+function openProfile(i){ PROFS=[i]; syncProfDD(); showTab('profile'); try { $('tabs').scrollIntoView({behavior:'smooth',block:'start'}); } catch(e){} }
+const mkGo=e=>{ const a=e.target.closest && e.target.closest('[data-mk-link]'); if(!a) return; e.preventDefault(); e.stopPropagation(); hideTip(); openProfile(+a.getAttribute('data-mk-link')); };
+document.addEventListener('click',mkGo,true);
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.closest && e.target.closest('[data-mk-link]')) mkGo(e); },true);
 function mkStatsAll(){ // all MKs (ignores MK filters, keeps date + hour window), for ranks
   return MK.map(m=>{ let mins=0, dp=0; for (const d of S.sitting){ const b=(m.i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++) dm+=hourMin[b+h]; if(dm){dp++; mins+=dm;} } return {m, hours:mins/60, dp}; });
 }
@@ -888,17 +921,35 @@ function points(){
     return {label:k, party: by==='party'?k:null, color:segColor(by,k), hours:h, act:ac, size:a.reduce((x,s)=>x+s.avgOnDays,0)/n, n,
       tip:`<div>${by==='party'?badge(k,20):''}<b>${esc(k)}</b> (${n} ח״כים)</div><div>ממוצע לח״כ: ${fmt(h)} שעות · ${fmt(ac)} פעולות</div>`}; });
 }
+let BZ={x0:null,x1:null,y0:null,y1:null};
 function renderBubble(){
   const el=$('bubbleChart'), by=$('pointBy').value, pts=points(), isMk=by==='mk';
   if (!pts.length){ el.innerHTML='<div class="empty">אין נתונים בטווח</div>'; $('bubbleLegend').innerHTML=''; return; }
+  const allPts=pts.slice(), zoomed=[BZ.x0,BZ.x1,BZ.y0,BZ.y1].some(v=>v!=null);
+  const xAuto=niceMax(Math.max(.5,...allPts.map(p=>p.hours))), yAuto=niceMax(Math.max(1,...allPts.map(p=>p.act)));
+  const xmin=BZ.x0??0, xmax0=BZ.x1??xAuto, ymin=BZ.y0??0, ymax0=BZ.y1??yAuto;
+  const inR=p=>p.hours>=xmin && p.hours<=xmax0 && p.act>=ymin && p.act<=ymax0;
+  pts.length=0; allPts.filter(inR).forEach(p=>pts.push(p));
+  $('bzNote').textContent = zoomed? `מוצגים ${pts.length} מתוך ${allPts.length}.` : 'אפשר גם לגרור מלבן על הגרף כדי להתמקד באזור.';
+  ['bx0','bx1','by0','by1'].forEach((id,k)=>{ const v=[BZ.x0,BZ.x1,BZ.y0,BZ.y1][k]; if (document.activeElement!==$(id)) $(id).value = v==null? '' : +v.toFixed(2); });
   const f=frame(el, 480, {t:14,r:24,b:44,l:56});
-  const xmax=niceMax(Math.max(.5,...pts.map(p=>p.hours))), ymax=niceMax(Math.max(1,...pts.map(p=>p.act))), rmax=Math.max(.1,...pts.map(p=>p.size));
-  yAxis(f,ymax,0,v=>fmt(v, ymax<5?1:0));
-  for(let i=0;i<=5;i++){ const x=f.m.l+f.iw*i/5; const t=svgEl('text',{x,y:f.m.t+f.ih+16,'text-anchor':'middle'},f.svg); t.textContent=fmt(xmax*i/5, xmax<5?1:0); }
+  const xspan=Math.max(1e-9,xmax0-xmin), yspan=Math.max(1e-9,ymax0-ymin), ymax=ymax0, xmax=xmax0, rmax=Math.max(.1,...allPts.map(p=>p.size));
+  for(let i=0;i<=5;i++){ const v=ymin+yspan*i/5, y=f.m.t+f.ih-f.ih*i/5; svgEl('line',{x1:f.m.l,x2:f.m.l+f.iw,y1:y,y2:y,stroke:i?css('--grid'):css('--axis')},f.svg); const t=svgEl('text',{x:f.m.l-6,y:y+4,'text-anchor':'end'},f.svg); t.textContent=fmt(v, yspan<5?1:0); }
+  for(let i=0;i<=5;i++){ const x=f.m.l+f.iw*i/5; const t=svgEl('text',{x,y:f.m.t+f.ih+16,'text-anchor':'middle'},f.svg); t.textContent=fmt(xmin+xspan*i/5, xspan<5?1:0); }
+  const bg=svgEl('rect',{x:f.m.l,y:f.m.t,width:f.iw,height:f.ih,fill:'transparent',style:'cursor:crosshair'},f.svg);
+  const clip=svgEl('clipPath',{id:'bclip'},svgEl('defs',{},f.svg)); svgEl('rect',{x:f.m.l,y:f.m.t,width:f.iw,height:f.ih},clip);
   const xl=svgEl('text',{x:f.m.l+f.iw/2,y:f.h-4,'text-anchor':'middle'},f.svg); xl.textContent=isMk?'שעות נוכחות':'שעות נוכחות (ממוצע לח״כ)';
   const types=ALL.action_types.filter((t,i)=>typeOn[i]);
   const yl=svgEl('text',{x:12,y:f.m.t+f.ih/2,'text-anchor':'middle',transform:`rotate(-90 12 ${f.m.t+f.ih/2})`},f.svg); yl.textContent=(types.length===T?'סך פעולות':types.join(' + '))+(isMk?'':' (ממוצע לח״כ)');
-  const X=v=>f.m.l+f.iw*v/xmax, Y=v=>f.m.t+f.ih-f.ih*v/ymax, R=v=>(isMk?8:14)+(isMk?10:16)*Math.sqrt(v/rmax);
+  const X=v=>f.m.l+f.iw*(v-xmin)/xspan, Y=v=>f.m.t+f.ih-f.ih*(v-ymin)/yspan, R=v=>(isMk?8:14)+(isMk?10:16)*Math.sqrt(v/rmax);
+  // drag a rectangle on empty plot area to zoom
+  let drag=null; const band=svgEl('rect',{fill:css('--accent'),'fill-opacity':.12,stroke:css('--accent'),'stroke-dasharray':'4 3',visibility:'hidden'},f.svg);
+  const loc=ev=>{ const r=f.svg.getBoundingClientRect(); return [Math.max(f.m.l,Math.min(f.m.l+f.iw,ev.clientX-r.left)), Math.max(f.m.t,Math.min(f.m.t+f.ih,ev.clientY-r.top))]; };
+  bg.addEventListener('pointerdown',ev=>{ drag=loc(ev); bg.setPointerCapture(ev.pointerId); });
+  bg.addEventListener('pointermove',ev=>{ if(!drag) return; const [x,y]=loc(ev); band.setAttribute('x',Math.min(x,drag[0])); band.setAttribute('y',Math.min(y,drag[1])); band.setAttribute('width',Math.abs(x-drag[0])); band.setAttribute('height',Math.abs(y-drag[1])); band.setAttribute('visibility','visible'); });
+  bg.addEventListener('pointerup',ev=>{ if(!drag) return; const [x,y]=loc(ev), d=drag; drag=null; band.setAttribute('visibility','hidden'); if (Math.abs(x-d[0])<8 || Math.abs(y-d[1])<8) return;
+    const ix=px=>xmin+xspan*(px-f.m.l)/f.iw, iy=py=>ymin+yspan*(f.m.t+f.ih-py)/f.ih;
+    BZ={x0:ix(Math.min(x,d[0])), x1:ix(Math.max(x,d[0])), y0:iy(Math.max(y,d[1])), y1:iy(Math.min(y,d[1]))}; renderBubble(); });
   const med=k=>median(pts.map(p=>p[k]));
   svgEl('line',{x1:X(med('hours')),x2:X(med('hours')),y1:f.m.t,y2:f.m.t+f.ih,stroke:css('--axis'),'stroke-dasharray':'4 4'},f.svg);
   svgEl('line',{x1:f.m.l,x2:f.m.l+f.iw,y1:Y(med('act')),y2:Y(med('act')),stroke:css('--axis'),'stroke-dasharray':'4 4'},f.svg);
@@ -908,7 +959,8 @@ function renderBubble(){
     svgEl('rect',{width:1,height:1,fill:'#fff'},pt); svgEl('image',{href:LOGOS[p],x:.14,y:.14,width:.72,height:.72,preserveAspectRatio:'xMidYMid meet'},pt); pat[p]='url(#lg'+i+')'; });
   if (isMk || by==='party'){ const ps=[...new Set(pts.map(p=>p.party))].sort((a,b)=>SEG_ORDER.party.indexOf(a)-SEG_ORDER.party.indexOf(b)); $('bubbleLegend').innerHTML=ps.map(p=>`<span>${badge(p,18)}${esc(p)}</span>`).join(''); }
   else legend($('bubbleLegend'), pts.map(p=>[p.label,p.color,p.s?p.s.m.i:undefined]));
-  pts.slice().sort((a,b)=>b.size-a.size).forEach(p=>{ const cx=X(p.hours), cy=Y(p.act), r=R(p.size), g=svgEl('g',{style:'cursor:pointer'},f.svg);
+  const pg=svgEl('g',{'clip-path':'url(#bclip)'},f.svg);
+  pts.slice().sort((a,b)=>b.size-a.size).forEach(p=>{ const cx=X(p.hours), cy=Y(p.act), r=R(p.size), g=svgEl('g',{style:'cursor:pointer'},pg);
     if (p.party && pat[p.party]) svgEl('circle',{cx,cy,r,fill:pat[p.party],stroke:p.color,'stroke-width':highlighted.has(p.label)?4:2},g);
     else svgEl('circle',{cx,cy,r,fill:p.color,'fill-opacity':.85,stroke:css('--surface'),'stroke-width':1.5},g);
     g.addEventListener('mousemove',ev=>showTip(p.tip,ev)); g.addEventListener('mouseleave',hideTip);
@@ -1067,7 +1119,7 @@ let tab='anomalies';
 const RENDER={profile:renderProfile, anomalies:renderAnomalies, trend:renderTrend, patterns:renderPatterns, activity:renderActivity, clusters:renderClusters};
 function update(){ compute(); renderHeader(); RENDER[tab](); }
 function showTab(t){ tab=t; document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t)); document.querySelectorAll('.tab').forEach(x=>x.hidden = x.id!=='tab-'+t);
-  if (location.hash.slice(1)!==t) history.replaceState(null,'','#'+t); if (S) RENDER[t](); }
+  try { if (location.hash.slice(1)!==t) history.replaceState(null,'','#'+t); } catch(e){} if (S) RENDER[t](); }
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>RENDER[tab](),200);});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>RENDER[tab]());
 new MutationObserver(()=>{ if(S) RENDER[tab](); }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -1083,7 +1135,9 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (R
   const ac=$('actControls'); ac.innerHTML=`<label class="f">משקל נוכחות: <b id="presWv">${presW}</b><input type="range" id="presW" min="0" max="1" step="0.05" value="${presW}"></label>`+ALL.action_types.map((t,i)=>`<label class="f">${esc(t)}<input type="number" step="0.5" min="0" data-w="${i}" value="${W[i]}"></label>`).join('');
   ac.addEventListener('input',e=>{ if(e.target.id==='presW'){presW=+e.target.value; $('presWv').textContent=presW;} else if(e.target.dataset.w){W[+e.target.dataset.w]=+e.target.value||0;} scoreActivity(); renderActTable(); });
   $('segBy').onchange=()=>RENDER[tab](); $('gran').onchange=renderTrend; $('trendLevel').onchange=renderTrend; $('trendDay').onchange=renderTrend; $('stackMetric').onchange=renderStack; $('rankPer').onchange=renderPatterns;
-  $('pointBy').onchange=()=>{ highlighted=new Set(); renderBubble(); renderBreakdown(); };
+  ['bx0','bx1','by0','by1'].forEach((id,k)=>$(id).addEventListener('change',e=>{ const v=e.target.value===''? null : +e.target.value; BZ[['x0','x1','y0','y1'][k]]=v; renderBubble(); }));
+  $('bzReset').onclick=e=>{ e.preventDefault(); BZ={x0:null,x1:null,y0:null,y1:null}; renderBubble(); };
+  $('pointBy').onchange=()=>{ BZ={x0:null,x1:null,y0:null,y1:null}; highlighted=new Set(); renderBubble(); renderBreakdown(); };
   $('kVal').onchange=renderClusters; $('quietThr').onchange=renderAnomalies; $('tieMode').onchange=renderAnomalies; $('syncWin').onchange=renderAnomalies;
   $('cmpDay').onchange=renderProfile; $('ganttDay').onchange=renderGantt; $('ganttSort').onchange=renderGantt;
   $('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.tab); });
