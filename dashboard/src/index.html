@@ -145,6 +145,18 @@ svg text.mklink:hover{fill:var(--accent)}
 .pkpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 4px}
 .pkpis div{background:var(--chip);border-radius:10px;padding:10px 12px}.pkpis b{display:block;font-size:22px}.pkpis span{font-size:12px;color:var(--ink2)}
 .win{display:flex;align-items:end;gap:6px}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:4px 0 16px}
+.ccard{border:1px solid var(--border);border-top:5px solid;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.ccard .pl{height:34px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;padding:2px}
+.ccard .cname{font-size:18px;font-weight:700}.ccard .link{margin-top:4px}
+table.cmp td,table.cmp th{white-space:nowrap}
+table.cmp td.best{font-weight:800}
+table.cmp td.best::after{content:" ★";color:var(--s4)}
+table.cmp tr.same td{color:var(--ink2)}
+table.cmp tr.facts-row td{background:var(--chip)}
+.mbar{display:block;height:5px;background:var(--grid);border-radius:3px;margin-top:3px;width:100%;min-width:70px}
+.mbar i{display:block;height:100%;border-radius:3px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:0}
 </style>
 </head>
 <body>
@@ -314,8 +326,12 @@ svg text.mklink:hover{fill:var(--accent)}
     </div>
     <div class="tab" id="tab-profile">
       <section>
-        <header><div class="prof-head" id="profHead"></div>
-          <div class="controls"><label class="f">חבר כנסת<select id="profSel"></select></label></div></header>
+        <header><div><h2>פרופיל חבר כנסת</h2><p class="sub">בחרו ח״כ אחד לפרופיל אישי, או כמה ח״כים להשוואה.</p></div>
+          <div class="controls"><div class="f"><span>חברי כנסת</span><details class="dd" id="profdd"></details></div></div></header>
+      </section>
+      <div id="profSingle">
+      <section>
+        <header><div class="prof-head" id="profHead"></div></header>
         <div class="facts" id="profFacts"></div>
       </section>
       <section>
@@ -330,6 +346,28 @@ svg text.mklink:hover{fill:var(--accent)}
         <header><div><h2>רצף הנוכחות, יום אחר יום</h2><p class="sub">כל שורה היא יום, וכל פס הוא רצף שבו הח״כ היה בבניין.</p></div></header>
         <div class="chart" id="profGantt"></div>
       </section>
+      </div>
+      <div id="profCompare" hidden>
+      <section>
+        <header><div><h2>השוואה בין חברי כנסת</h2><p class="sub" id="cmpSub"></p></div></header>
+        <div class="ccards" id="cmpCards"></div>
+        <div class="tablewrap" style="max-height:none"><table id="cmpTable" class="cmp"></table></div>
+      </section>
+      <section>
+        <div class="row">
+          <div><h3>פרופיל שעתי</h3><div class="chart" id="cmpHour"></div><div class="legend" id="cmpHourLeg"></div></div>
+          <div><h3>שעות בכל יום כנס</h3><div class="chart" id="cmpDays"></div><div class="legend" id="cmpDaysLeg"></div></div>
+        </div>
+      </section>
+      <section>
+        <header><div><h2>רצף הנוכחות ביום נבחר</h2></div><div class="controls"><label class="f">יום<select id="cmpDay"></select></label></div></header>
+        <div class="chart" id="cmpGantt"></div>
+      </section>
+      <section>
+        <header><div><h2>פעולות לפי סוג</h2></div></header>
+        <div class="chart" id="cmpActs"></div><div class="legend" id="cmpActsLeg"></div>
+      </section>
+      </div>
     </div>
   </main>
   <footer>
@@ -717,37 +755,93 @@ function renderGantt(){
   gantt($('ganttChart'), rows, {h0:Math.max(F.h0,6), h1:F.h1, rh:20, gapsAll:GAPS.get(d)||[]});
   $('ganttSub').textContent += (GAPS.get(d)||[]).length? ' אזור מקווקו = אין נתונים (האוסף לא רץ), לא היעדרות.' : '';
 }
-let PROF=null;
-function openProfile(i){ PROF=i; $('profSel').value=i; showTab('profile'); window.scrollTo({top:$('tabs').offsetTop-70,behavior:'smooth'}); }
+let PROFS=[];
+const PMAX=6;
+function openProfile(i){ PROFS=[i]; syncProfDD(); showTab('profile'); window.scrollTo({top:$('tabs').offsetTop-70,behavior:'smooth'}); }
 document.addEventListener('click',e=>{ const a=e.target.closest('[data-mk-link]'); if(!a) return; e.preventDefault(); hideTip(); openProfile(+a.getAttribute('data-mk-link')); });
 function mkStatsAll(){ // all MKs (ignores MK filters, keeps date + hour window), for ranks
   return MK.map(m=>{ let mins=0, dp=0; for (const d of S.sitting){ const b=(m.i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++) dm+=hourMin[b+h]; if(dm){dp++; mins+=dm;} } return {m, hours:mins/60, dp}; });
 }
+function buildProfDD(){
+  const d=$('profdd'); if (d.dataset.built) return; d.dataset.built=1;
+  const names=MK.filter(m=>m.is_current_mk!=='לא').sort((a,b)=>a.mk_name.localeCompare(b.mk_name,'he')).concat(MK.filter(m=>m.is_current_mk==='לא'));
+  d.innerHTML=`<summary></summary><div class="menu"><input type="search" placeholder="חיפוש שם"><div class="mini">עד ${PMAX} ח״כים. יותר מאחד = השוואה. <button class="link" data-none>נקה</button></div>${
+    names.map(m=>`<label data-name="${esc(m.mk_name)}"><input type="checkbox" data-pmk="${m.i}">${badge(m.party,14)}${esc(m.mk_name)}</label>`).join('')}</div>`;
+  const q=d.querySelector('input[type=search]');
+  d.addEventListener('toggle',()=>{ if(d.open){ q.value=''; d.querySelectorAll('label[data-name]').forEach(l=>l.style.display=''); setTimeout(()=>q.focus(),0); } });
+  q.addEventListener('input',()=>d.querySelectorAll('label[data-name]').forEach(l=>l.style.display=l.dataset.name.includes(q.value)?'':'none'));
+  q.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; e.preventDefault(); const l=[...d.querySelectorAll('label[data-name]')].find(x=>x.style.display!=='none'); if(l){ const c=l.querySelector('input'); c.checked=!c.checked; c.dispatchEvent(new Event('change',{bubbles:true})); } });
+  d.querySelector('[data-none]').onclick=e=>{ e.preventDefault(); PROFS=PROFS.slice(0,1); syncProfDD(); renderProfile(); };
+  d.addEventListener('change',e=>{ const i=e.target.dataset.pmk; if(i==null) return; const k=+i;
+    if (e.target.checked){ if (PROFS.length>=PMAX){ e.target.checked=false; return; } PROFS.push(k); } else { PROFS=PROFS.filter(x=>x!==k); if(!PROFS.length) PROFS=[k]; }
+    syncProfDD(); renderProfile(); });
+}
+function syncProfDD(){ const d=$('profdd'); if(!d.dataset.built) return;
+  d.querySelectorAll('input[data-pmk]').forEach(c=>c.checked=PROFS.includes(+c.dataset.pmk));
+  d.querySelector('summary').textContent = PROFS.length===1? MK[PROFS[0]].mk_name : `השוואה: ${PROFS.length} ח״כים`; }
+function profData(i, all, cur){
+  const me=all[i], arr=[], dep=[], perDay=[], hp=new Float64Array(24);
+  S.sitting.forEach(d=>{ const b=(i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++){ hp[h]+=hourMin[b+h]; dm+=hourMin[b+h]; } perDay.push(dm/60); const ad=ARR.get(i*DAYS+d); if(ad){ if(!ad[2]) arr.push(ad[0]); if(!ad[3]) dep.push(ad[1]); } });
+  const act=new Array(T).fill(0); for (let d=S.d0; d<=S.d1; d++) for (let t=0;t<T;t++) act[t]+=dayAct[(i*DAYS+d)*T+t];
+  const st=S.stats.find(x=>x.m.i===i), n=S.nSit||1;
+  return {m:MK[i], hours:me.hours, avg:me.hours/n, dp:me.dp, arr:median(arr), dep:median(dep), rank:1+cur.filter(x=>x.hours>me.hours).length, act, hp, perDay, index: st&&st.index!=null? st.index : null, quad: st? st.quad : null};
+}
 function renderProfile(){
-  const sel=$('profSel'); if (!sel.options.length) sel.innerHTML=MK.slice().filter(m=>m.is_current_mk!=='לא').sort((a,b)=>a.mk_name.localeCompare(b.mk_name,'he')).concat(MK.filter(m=>m.is_current_mk==='לא')).map(m=>`<option value="${m.i}">${esc(m.mk_name)} · ${esc(m.party)}</option>`).join('');
-  if (PROF==null){ const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b.hours-a.hours)[0]; PROF= top? top.m.i : +sel.options[0].value; }
-  sel.value=PROF; const m=MK[PROF];
-  $('profHead').innerHTML=`${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2><div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}${m.cabinet==='כן'?' · שר/ה':''}${m.deputy_minister==='כן'?' · סגן/ית שר':''}</div></div>`;
-  const fv=(k,t)=>{ const v=m[k]; if (v==null||v==='') return '–'; return t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; };
-  $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
-  // stats
-  const all=mkStatsAll(), me=all[PROF], cur=all.filter(x=>x.m.is_current_mk!=='לא'), rank=1+cur.filter(x=>x.hours>me.hours).length;
-  const arr=[], dep=[], perDay=[], hp=new Float64Array(24), hpAll=new Float64Array(24);
-  S.sitting.forEach(d=>{ const b=(PROF*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++){ hp[h]+=hourMin[b+h]; dm+=hourMin[b+h]; } perDay.push(dm/60); const ad=ARR.get(PROF*DAYS+d); if(ad){ if(!ad[2]) arr.push(ad[0]); if(!ad[3]) dep.push(ad[1]); }
-    for (const x of cur){ const bb=(x.m.i*DAYS+d)*24; for(let h=0;h<24;h++) hpAll[h]+=hourMin[bb+h]; } });
-  const n=S.nSit||1, act=new Array(T).fill(0); for (let d=S.d0; d<=S.d1; d++) for (let t=0;t<T;t++) act[t]+=dayAct[(PROF*DAYS+d)*T+t];
-  const st=S.stats.find(x=>x.m.i===PROF);
-  $('profSub').textContent=`${S.sitting.length} ימי כנס בטווח, חלון שעות ${String(F.h0).padStart(2,'0')}:00–${String(F.h1).padStart(2,'0')}:00.`;
-  $('profKpis').innerHTML=[[fmt(me.hours),'שעות בבניין'],[fmt(me.hours/n),'ממוצע ליום כנס'],[`${me.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(median(arr)),'הגעה (חציון)'],[hhmm(median(dep)),'יציאה (חציון)'],[`${rank}/${cur.length}`,'דירוג שעות בין הח״כים'],
-    ...ALL.action_types.map((t,i)=>[fmt0(act[i]),t]), ...(st&&st.index!=null? [[fmt0(st.index),'מדד פעילות']]:[])].map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  buildProfDD();
+  if (!PROFS.length){ const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b.hours-a.hours)[0]; PROFS=[top? top.m.i : MK[0].i]; }
+  syncProfDD();
+  const cmp=PROFS.length>1; $('profSingle').hidden=cmp; $('profCompare').hidden=!cmp;
+  const all=mkStatsAll(), cur=all.filter(x=>x.m.is_current_mk!=='לא'), n=S.nSit||1;
+  const hpAll=new Float64Array(24); S.sitting.forEach(d=>{ for (const x of cur){ const bb=(x.m.i*DAYS+d)*24; for(let h=0;h<24;h++) hpAll[h]+=hourMin[bb+h]; } });
   const hrs=[]; for(let h=Math.max(F.h0,5);h<F.h1;h++) hrs.push(h);
-  const C=partyColor(m.party);
-  lineChart($('profHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), [
-    {name:m.mk_name, color:C, values:hrs.map(h=>100*hp[h]/(60*n))},
-    {name:'ממוצע הח״כים', color:css('--other'), values:hrs.map(h=>100*hpAll[h]/(60*n*(cur.length||1))), width:3}], {h:240, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
-  legend($('profHourLeg'), [[m.mk_name,C],['ממוצע הח״כים',css('--other')]]);
-  columnChart($('profDays'), S.sitting.map(d=>DAYN[dayWd[d]]+' '+dmy(dayDate[d])), [{name:'שעות',color:C,values:perDay}], {h:240});
-  gantt($('profGantt'), S.sitting.slice().reverse().map(d=>({label:DAYN[dayWd[d]]+' '+dmy(dayDate[d]), color:C, ivs:IV.get(PROF*DAYS+d)||[], gaps:GAPS.get(d)||[]})), {logo:false, lw:80, h0:Math.max(F.h0,6), h1:F.h1});
+  const avgLine={name:'ממוצע הח״כים', color:css('--other'), values:hrs.map(h=>100*hpAll[h]/(60*n*(cur.length||1))), width:3};
+  const sub=`${S.sitting.length} ימי כנס בטווח, חלון שעות ${String(F.h0).padStart(2,'0')}:00–${String(F.h1).padStart(2,'0')}:00.`;
+  const dayLbl=d=>DAYN[dayWd[d]]+' '+dmy(dayDate[d]);
+  if (!cmp){
+    const i=PROFS[0], m=MK[i], P=profData(i,all,cur);
+    $('profHead').innerHTML=`${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2><div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}${m.cabinet==='כן'?' · שר/ה':''}${m.deputy_minister==='כן'?' · סגן/ית שר':''}</div></div>`;
+    const fv=(k,t)=>{ const v=m[k]; if (v==null||v==='') return '–'; return t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; };
+    $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
+    $('profSub').textContent=sub;
+    $('profKpis').innerHTML=[[fmt(P.hours),'שעות בבניין'],[fmt(P.avg),'ממוצע ליום כנס'],[`${P.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(P.arr),'הגעה (חציון)'],[hhmm(P.dep),'יציאה (חציון)'],[`${P.rank}/${cur.length}`,'דירוג שעות בין הח״כים'],
+      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[])].map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+    const C=partyColor(m.party);
+    lineChart($('profHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), [{name:m.mk_name, color:C, values:hrs.map(h=>100*P.hp[h]/(60*n))}, avgLine], {h:240, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
+    legend($('profHourLeg'), [[m.mk_name,C],['ממוצע הח״כים',css('--other')]]);
+    columnChart($('profDays'), S.sitting.map(dayLbl), [{name:'שעות',color:C,values:P.perDay}], {h:240});
+    gantt($('profGantt'), S.sitting.slice().reverse().map(d=>({label:dayLbl(d), color:C, ivs:IV.get(i*DAYS+d)||[], gaps:GAPS.get(d)||[]})), {logo:false, lw:80, h0:Math.max(F.h0,6), h1:F.h1});
+    return;
+  }
+  // ---------- comparison ----------
+  const Ps=PROFS.map(i=>profData(i,all,cur)), col=Ps.map((P,k)=>css(SLOTS12[k]));
+  $('cmpSub').textContent=sub+' כל ח״כ מקבל צבע קבוע בכל הגרפים בעמוד.';
+  $('cmpCards').innerHTML=Ps.map((P,k)=>`<div class="ccard" style="border-top-color:${col[k]}">${LOGOS[P.m.party]?`<img class="pl" src="${LOGOS[P.m.party]}" alt="${esc(P.m.party)}">`:''}
+    <div class="cname">${mkLink(P.m)}</div><div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
+    <button class="link" data-rm="${P.m.i}">הסר</button></div>`).join('');
+  $('cmpCards').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ PROFS=PROFS.filter(x=>x!==+b.dataset.rm); syncProfDD(); renderProfile(); });
+  // metric table: row per metric, best value highlighted, inline bar for comparability
+  const rows=[['שעות בבניין',P=>P.hours,fmt,1],['ממוצע ליום כנס',P=>P.avg,fmt,1],['ימים שהגיע/ה',P=>P.dp,v=>`${v}/${S.sitting.length}`,1],
+    ['הגעה (חציון)',P=>P.arr,hhmm,-1],['יציאה (חציון)',P=>P.dep,hhmm,1],['דירוג שעות',P=>P.rank,v=>`${v}/${cur.length}`,-1],
+    ...ALL.action_types.map((t,k)=>[t,P=>P.act[k],fmt0,1]), ['מדד פעילות',P=>P.index,v=>v==null?'–':fmt0(v),1]];
+  $('cmpTable').innerHTML=`<thead><tr><th>מדד</th>${Ps.map((P,k)=>`<th><i class="sw" style="background:${col[k]}"></i>${mkLink(P.m)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f,fm,dir])=>{
+      const v=Ps.map(f), ok=v.filter(x=>x!=null), best=ok.length && new Set(ok).size>1? (dir>0? Math.max(...ok) : Math.min(...ok)) : null, mx=Math.max(1e-9,...ok.map(Math.abs));
+      const bar = !['הגעה (חציון)','יציאה (חציון)','דירוג שעות'].includes(l);
+      return `<tr><td>${esc(l)}</td>${v.map((x,k)=>`<td class="${x!=null&&x===best&&ok.length>1?'best':''}">${fm(x)}${bar&&x!=null?`<span class="mbar"><i style="width:${100*x/mx}%;background:${col[k]}"></i></span>`:''}</td>`).join('')}</tr>`; }).join('')}
+      <tr class="facts-row"><td colspan="${Ps.length+1}"><b>פרטים אישיים</b></td></tr>${FILTERS.filter(([k])=>!['is_current_mk','party'].includes(k)).map(([k,l,t])=>{
+        const vals=Ps.map(P=>{ const v=P.m[k]; return v==null||v===''? '–' : t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; }), same=vals.every(x=>x===vals[0]);
+        return `<tr class="${same?'same':''}"><td>${esc(l)}</td>${vals.map(x=>`<td>${esc(String(x))}</td>`).join('')}</tr>`; }).join('')}</tbody>`;
+  const leg=Ps.map((P,k)=>[P.m.mk_name,col[k],P.m.i]);
+  lineChart($('cmpHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), Ps.map((P,k)=>({name:P.m.mk_name,color:col[k],values:hrs.map(h=>100*P.hp[h]/(60*n))})).concat([avgLine]), {h:260, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
+  legend($('cmpHourLeg'), leg.concat([['ממוצע הח״כים',css('--other')]]));
+  columnChart($('cmpDays'), S.sitting.map(dayLbl), Ps.map((P,k)=>({name:P.m.mk_name,color:col[k],values:P.perDay})), {h:260});
+  legend($('cmpDaysLeg'), leg);
+  columnChart($('cmpActs'), ALL.action_types, Ps.map((P,k)=>({name:P.m.mk_name,color:col[k],values:P.act})), {h:240, fmtTip:fmt0});
+  legend($('cmpActsLeg'), leg);
+  const dsel=$('cmpDay'), days=S.sitting.slice().reverse(), prev=dsel.value;
+  dsel.innerHTML=days.map(d=>`<option value="${d}">${dayLbl(d)}</option>`).join('');
+  if (prev!=='' && days.includes(+prev)) dsel.value=prev; else if (days.length) dsel.value=days[0];
+  const d=+dsel.value;
+  gantt($('cmpGantt'), Ps.map((P,k)=>({label:P.m.mk_name, mk:P.m.i, party:P.m.party, color:col[k], ivs:IV.get(P.m.i*DAYS+d)||[], gaps:GAPS.get(d)||[]})), {h0:Math.max(F.h0,6), h1:F.h1, rh:28});
 }
 function renderPatterns(){
   const per=$('rankPer').value, key=per==='day'?'avgDaily':'avgWeekly', seg=$('segBy').value;
@@ -991,7 +1085,7 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (R
   $('segBy').onchange=()=>RENDER[tab](); $('gran').onchange=renderTrend; $('trendLevel').onchange=renderTrend; $('trendDay').onchange=renderTrend; $('stackMetric').onchange=renderStack; $('rankPer').onchange=renderPatterns;
   $('pointBy').onchange=()=>{ highlighted=new Set(); renderBubble(); renderBreakdown(); };
   $('kVal').onchange=renderClusters; $('quietThr').onchange=renderAnomalies; $('tieMode').onchange=renderAnomalies; $('syncWin').onchange=renderAnomalies;
-  $('profSel').onchange=e=>{ PROF=+e.target.value; renderProfile(); }; $('ganttDay').onchange=renderGantt; $('ganttSort').onchange=renderGantt;
+  $('cmpDay').onchange=renderProfile; $('ganttDay').onchange=renderGantt; $('ganttSort').onchange=renderGantt;
   $('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.tab); });
   $('builtAt').textContent='עודכן: '+fmtTime(ALL.built_at);
   initFilterState(); applyWindow(); buildFilters(); $('gran').value = (DAYS-PRES_D0)<=4? 'hour' : 'day';
