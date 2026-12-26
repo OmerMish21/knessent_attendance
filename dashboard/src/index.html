@@ -576,12 +576,16 @@ function lineChart(el, xs, series, opt={}){
     if (opt.points || xs.length===1) s.values.forEach((v,i)=>{ if(v!=null) svgEl('circle',{cx:X(i),cy:Y(v),r:4,fill:s.color,stroke:css('--surface'),'stroke-width':1.5},f.svg); }); });
   // crosshair
   const cross=svgEl('line',{y1:f.m.t,y2:f.m.t+f.ih,stroke:css('--axis'),'stroke-width':1,visibility:'hidden'},f.svg);
+  const dot=svgEl('circle',{r:5,stroke:css('--surface')||'#fff','stroke-width':2,visibility:'hidden','pointer-events':'none'},f.svg);
   const hit=svgEl('rect',{x:f.m.l,y:f.m.t,width:f.iw,height:f.ih,fill:'transparent'},f.svg);
   hit.addEventListener('mousemove',ev=>{ const r=f.svg.getBoundingClientRect(); const px=ev.clientX-r.left; const i=Math.max(0,Math.min(xs.length-1,Math.round((px-f.m.l)/(f.iw/(xs.length-1||1)))));
     cross.setAttribute('x1',X(i)); cross.setAttribute('x2',X(i)); cross.setAttribute('visibility','visible');
-    const rows = series.filter(s=>!s.noTip).map(s=>`<div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color}"></i> ${esc(s.name)}: <b>${s.values[i]==null?'–':(opt.fmtTip||fmt)(s.values[i])}</b></div>`).join('');
-    showTip(`<b>${esc(opt.tipX?opt.tipX(i):xs[i])}</b>${rows}`, ev); });
-  hit.addEventListener('mouseleave',()=>{cross.setAttribute('visibility','hidden');hideTip();});
+    const py=ev.clientY-r.top; let best=null, bd=Infinity;
+    series.filter(s=>!s.noTip && s.values[i]!=null).forEach(s=>{ const d=Math.abs(Y(s.values[i])-py); if (d<bd){bd=d;best=s;} });
+    if (!best) { dot.setAttribute('visibility','hidden'); hideTip(); return; }
+    dot.setAttribute('cx',X(i)); dot.setAttribute('cy',Y(best.values[i])); dot.setAttribute('fill',best.color); dot.setAttribute('visibility','visible');
+    showTip(`<b>${esc(opt.tipX?opt.tipX(i):xs[i])}</b><div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${best.color}"></i> ${esc(best.name)}: <b>${(opt.fmtTip||fmt)(best.values[i])}</b></div>`, ev); });
+  hit.addEventListener('mouseleave',()=>{cross.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');hideTip();});
   if (xs.length>3) xBrush(f, hit, (a,b)=>{ const st=f.iw/(xs.length-1||1), i0=Math.round((a-f.m.l)/st), i1=Math.round((b-f.m.l)/st); if (i1-i0<1) return; hideTip(); el._zoom=[off+i0, off+i1]; lineChart(el, ...el._lc); },
     Z? ()=>{ el._zoom=null; lineChart(el, ...el._lc); } : null);
 }
