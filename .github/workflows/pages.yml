@@ -1,4 +1,5 @@
 # Public dashboard on GitHub Pages: https://omermish21.github.io/knessent_attendance/
+# Dispatched by presence.yml after each hourly data commit; the schedule below is only a backup.
 # Rebuilds from the latest presence-data snapshot (same content as the private dashboard).
 name: pages
 

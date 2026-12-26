@@ -68,7 +68,13 @@ jobs:
             cd data-branch && git checkout --orphan presence-data && git rm -rfq . && cd ..
           fi
       - name: Poll and commit every block
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Rebuild the public site (pages.yml) after each hourly commit. Must never stop the collection.
+          rebuild_site() {
+            [ "$GITHUB_REF" = refs/heads/main ] && gh workflow run pages.yml --ref main || echo "::warning::pages dispatch skipped/failed"
+          }
           # Fetch log (README.md + fetch_log.csv on the data branch). Must never stop the collection.
           fetch_log() {
             git fetch -q --depth 1 origin main && git show FETCH_HEAD:data/fetch_log.csv > "$RUNNER_TEMP/manual.csv" \
@@ -82,7 +88,7 @@ jobs:
               git diff --cached --quiet && { echo "nothing to commit"; return 0; }
               git commit -qm "presence snapshots $(date -u +%Y-%m-%dT%H:%MZ)"
               for i in 1 2 3 4; do
-                git push -q origin presence-data && return 0
+                git push -q origin presence-data && { rebuild_site; return 0; }
                 git pull -q --rebase origin presence-data || true
                 sleep $((i * 5))
               done
