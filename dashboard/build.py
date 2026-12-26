@@ -87,11 +87,17 @@ def load_profiles(path: Path) -> list[dict]:
     return out
 
 
-def intervals_from_polls(polls: list[tuple[int, int, int]]) -> list[int]:
-    """polls: (mk_index, day, minute) where present -> flat [mk, day, start, end, ...] merged intervals."""
+def intervals_from_polls(polls: list[tuple[int, int, int]], polled: set[tuple[int, int]] | None = None,
+                         max_bridge: int = 20) -> list[int]:
+    """polls: (mk_index, day, minute) where present -> flat [mk, day, start, end, ...] merged intervals.
+    polled: (day, slot) pairs that had a successful poll. A break whose slots were never polled (a poll
+    drifting past a 5-minute slot, or a failed request) is bridged up to max_bridge minutes: nobody was
+    seen leaving. Longer collector gaps stay split; the page shows them hatched."""
     iv = []
+    def unseen(d, a, b):
+        return polled is not None and b - a <= max_bridge and not any((d, m) in polled for m in range(a, b, POLL))
     for mk, d, t in sorted(set(polls)):
-        if iv and iv[-1][0] == mk and iv[-1][1] == d and iv[-1][3] >= t:
+        if iv and iv[-1][0] == mk and iv[-1][1] == d and (iv[-1][3] >= t or unseen(d, iv[-1][3], t)):
             iv[-1][3] = t + POLL
         else:
             iv.append([mk, d, t, t + POLL])
@@ -182,7 +188,8 @@ def main() -> None:
             "fields": cols, "filters": filters, "mks": [[m[c] for c in cols] for m in mks],
             "logos": logos, "start": start.isoformat(), "days": (end - start).days + 1,
             "presence_first_day": (p0 - start).days,
-            "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls]),
+            "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls],
+                                             {((t.date() - start).days, (t.hour * 60 + t.minute) // POLL * POLL) for t in times}),
             "polls": len(times), "first_poll": min(times).isoformat(timespec="minutes"),
             "last_poll": max(times).isoformat(timespec="minutes"),
             "gaps": gaps(times, start, p0),
