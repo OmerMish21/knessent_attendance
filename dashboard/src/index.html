@@ -164,6 +164,7 @@ svg text.mklink:hover{fill:var(--accent)}
 .mkph .ini{font-size:.38em;letter-spacing:.02em}
 .mkph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .mkph.lg{width:96px;height:96px;font-size:96px}.mkph.md{width:64px;height:64px;font-size:64px}
+.role{font-size:16px;font-weight:600;color:var(--ink);margin:2px 0 3px}.role.sm{font-size:13px;line-height:1.35;margin:0}
 .phwrap{display:flex;flex-direction:column;align-items:center;gap:3px}
 .phcred{font-size:10px;color:var(--ink2);max-width:150px;text-align:center;line-height:1.25;text-decoration:none}
 .phcred:hover{text-decoration:underline}
@@ -463,7 +464,7 @@ function buildSegs(){
   SEGS = {none:{label:'ללא פילוח', key:()=>'כל הנבחרים'}};
   FILTERS.forEach(([k,l,t])=>{ if (t==='cat' && !['residence','is_current_mk'].includes(k)) SEGS[k]={label:l,key:m=>m[k]}; });
   SEGS.age_band={label:'קבוצת גיל',key:m=>m.age_band}; SEGS.sen_band={label:'ותק',key:m=>m.sen_band}; SEGS.dist_band={label:'מרחק מהכנסת',key:m=>m.dist_band};
-  const fixed = {age_band:['עד 39','40–49','50–59','60–69','70+','לא ידוע'], sen_band:['קדנציה ראשונה','2 כנסות','3–4 כנסות','5+ כנסות'], dist_band:['עד 20 ק״מ','20–60 ק״מ','60–120 ק״מ','120+ ק״מ','לא ידוע']};
+  const fixed = {age_band:['עד 39','40–49','50–59','60–69','70+','לא ידוע'], sen_band:['קדנציה ראשונה','2 כנסות','3–4 כנסות','5+ כנסות'], dist_band:['עד 20 ק״מ','20–60 ק״מ','60–120 ק״מ','120+ ק״מ','לא ידוע'], role_type:['ראש הממשלה','שר/ה','סגן/ית שר','יו״ר הכנסת','ראש האופוזיציה','יו״ר ועדה','סגן/ית יו״ר הכנסת','יו״ר סיעה','חבר/ת כנסת']};
   Object.keys(SEGS).concat(FILTERS.filter(f=>f[2]==='cat').map(f=>f[0])).forEach(k=>{ if (fixed[k]) { SEG_ORDER[k]=fixed[k].filter(v=>MK.some(m=>m[k]===v)); return; }
     const key = SEGS[k]? SEGS[k].key : (m=>m[k]); const cnt={}; MK.forEach(m=>{const v=key(m); cnt[v]=(cnt[v]||0)+1;});
     SEG_ORDER[k]=Object.keys(cnt).sort((a,b)=>(a==='לא ידוע')-(b==='לא ידוע') || cnt[b]-cnt[a] || a.localeCompare(b,'he')); });
@@ -882,7 +883,7 @@ function renderProfile(){
   const dayLbl=d=>DAYN[dayWd[d]]+' '+dmy(dayDate[d]);
   if (!cmp){
     const i=PROFS[0], m=MK[i], P=profData(i,all,cur);
-    $('profHead').innerHTML=`<div class="phwrap">${mkPhoto(m,'lg')}${photoCredit(m)}</div>${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2><div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}${m.cabinet==='כן'?' · שר/ה':''}${m.deputy_minister==='כן'?' · סגן/ית שר':''}</div></div>`;
+    $('profHead').innerHTML=`<div class="phwrap">${mkPhoto(m,'lg')}${photoCredit(m)}</div>${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2>${m.role?`<div class="role">${esc(m.role)}</div>`:''}<div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}</div></div>`;
     const fv=(k,t)=>{ const v=m[k]; if (v==null||v==='') return '–'; return t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; };
     $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
     $('profSub').textContent=sub;
@@ -899,7 +900,7 @@ function renderProfile(){
   const Ps=PROFS.map(i=>profData(i,all,cur)), col=Ps.map((P,k)=>css(SLOTS12[k]));
   $('cmpSub').textContent=sub+' כל ח״כ מקבל צבע קבוע בכל הגרפים בעמוד.';
   $('cmpCards').innerHTML=Ps.map((P,k)=>`<div class="ccard" style="border-top-color:${col[k]}"><div class="ctop">${mkPhoto(P.m,'md')}${LOGOS[P.m.party]?`<img class="pl" src="${LOGOS[P.m.party]}" alt="${esc(P.m.party)}">`:''}</div>
-    <div class="cname">${mkLink(P.m)}</div><div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
+    <div class="cname">${mkLink(P.m)}</div>${P.m.role?`<div class="role sm">${esc(P.m.role)}</div>`:''}<div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
     <button class="link" data-rm="${P.m.i}">הסר</button></div>`).join('');
   $('cmpCards').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ PROFS=PROFS.filter(x=>x!==+b.dataset.rm); syncProfDD(); renderProfile(); });
   // metric table: row per metric, best value highlighted, inline bar for comparability
