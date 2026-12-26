@@ -187,11 +187,9 @@ table.cmp tr.facts-row td{background:var(--chip)}
     <!-- ===== anomalies + ties ===== -->
     <div class="tab" id="tab-anomalies">
       <section>
-        <header><div><h2>מי נשאר הכי הרבה, מי מגיע ראשון ומי יוצא אחרון</h2><p class="sub">ממוצע שעות ביום כנס, וחציון שעות ההגעה והיציאה. הגעה או יציאה שצמודה לפער בנתונים לא נספרת. לחיצה על שם פותחת את הפרופיל.</p></div></header>
+        <header><div><h2>מי נשאר הכי הרבה</h2><p class="sub">ממוצע שעות ביום כנס. מי מגיע ראשון ומי יוצא אחרון: בטאב ״דפוסים קבועים״.</p></div></header>
         <div class="row3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">
-          <div><h3>הכי הרבה שעות ביום</h3><div class="chart" id="ldTop"></div></div>
-          <div><h3>מגיעים הכי מוקדם</h3><div class="chart" id="ldEarly"></div></div>
-          <div><h3>יוצאים הכי מאוחר</h3><div class="chart" id="ldLate"></div></div>
+          <div><div class="chart" id="ldTop"></div></div>
         </div>
       </section>
       <section>
@@ -755,6 +753,7 @@ function leaderCharts(elTop, elEarly, elLate, n, key='avgDaily'){
   if (!top.length) elTop.innerHTML='<div class="empty">אין נוכחות בטווח</div>';
   else barH(elTop, top.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[key], color:partyColor(s.m.party), party:s.m.party,
     tip:`<div>${badge(s.m.party,18)}<b>${esc(s.m.mk_name)}</b></div><div>${fmt(s.avgDaily)} ש׳ ליום כנס · ${fmt(s.avgWeekly)} לשבוע · ${s.daysPresent} ימי הגעה</div>`})), {lw:150, fmtV:v=>fmt(v), logo:true});
+  if (!elEarly) return;
   const withT=S.stats.filter(s=>s.arr!=null);
   const tipT=s=>`<div>${badge(s.m.party,18)}<b>${esc(s.m.mk_name)}</b></div><div>הגעה ${hhmm(s.arr)} · יציאה ${hhmm(s.dep)} (חציון, ${s.daysPresent} ימים)</div>`;
   const timeBars=(el,rows,valKey)=>{ if(!rows.length){ el.innerHTML='<div class="empty">אין נתונים</div>'; return; }
@@ -1079,7 +1078,7 @@ function quietSlots(thr){ // per sitting day+hour: share of filtered MKs present
   for (const d of S.sitting) for (let h=0;h<24;h++){ let occ=0; st.forEach(s=>occ+=hourMin[(s.m.i*DAYS+d)*24+h]); if(!occ) continue; const share=occ/(60*n); if(share<thr) out.push([d,h]); }
   return out; }
 function renderAnomalies(){
-  leaderCharts($('ldTop'),$('ldEarly'),$('ldLate'),10);
+  leaderCharts($('ldTop'),null,null,10);
   const thr=(+$('quietThr').value)/100, st=S.stats, quiet=quietSlots(thr), qs=new Set(quiet.map(([d,h])=>d*24+h));
   const rows=st.map(s=>{ let tot=0,q=0; for (const d of S.sitting) for(let h=0;h<24;h++){ const v=hourMin[(s.m.i*DAYS+d)*24+h]; if(!v) continue; tot+=v; if(qs.has(d*24+h)) q+=v; } return {s,tot,quiet:q}; });
   const minH=Math.min(10, Math.max(1, S.sitting.length*1.5)), ok=rows.filter(r=>r.tot>=minH*60).map(r=>({...r,q:100*r.quiet/r.tot})).sort((a,b)=>b.q-a.q), top=ok.slice(0,15);
