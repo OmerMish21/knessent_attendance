@@ -160,6 +160,14 @@ svg text.mklink:hover{fill:var(--accent)}
 .ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:4px 0 16px}
 .ccard{border:1px solid var(--border);border-top:5px solid;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .ccard .pl{height:34px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;padding:2px}
+.mkph{position:relative;display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--chip);color:var(--ink2);font-weight:700;flex:none;border:2px solid var(--border)}
+.mkph .ini{font-size:.38em;letter-spacing:.02em}
+.mkph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.mkph.lg{width:96px;height:96px;font-size:96px}.mkph.md{width:64px;height:64px;font-size:64px}
+.phwrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.phcred{font-size:10px;color:var(--ink2);max-width:150px;text-align:center;line-height:1.25;text-decoration:none}
+.phcred:hover{text-decoration:underline}
+.ccard .ctop{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}
 .ccard .cname{font-size:18px;font-weight:700}.ccard .link{margin-top:4px}
 table.cmp td,table.cmp th{white-space:nowrap}
 table.cmp td.best{font-weight:800}
@@ -410,7 +418,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const $ = id => document.getElementById(id);
 const hhmm = m => m==null? '–' : String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 
-let GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0;
+let GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0, PHOTOS={};
 let FIELD_LABEL = {mk_name:'שם'};
 
 async function loadData(){
@@ -432,7 +440,7 @@ function applyWindow(){
   const A = ALL.actions; for (let k=0;k<A.length;k+=4) if (A[k+2]>=w0 && A[k+2]<w1) dayAct[(A[k]*DAYS+A[k+1])*T+A[k+3]]++;
 }
 function prepare(){
-  FILTERS = ALL.filters; LOGOS = ALL.logos||{}; FILTERS.forEach(([k,l])=>FIELD_LABEL[k]=l);
+  FILTERS = ALL.filters; LOGOS = ALL.logos||{}; PHOTOS = ALL.photos||{}; FILTERS.forEach(([k,l])=>FIELD_LABEL[k]=l);
   MK = ALL.mks.map((row,i)=>{ const o={i}; ALL.fields.forEach((f,j)=>o[f]=row[j]); return o; }); N = MK.length;
   MK.forEach(m=>{
     m.age_band = m.age==null?'לא ידוע':m.age<40?'עד 39':m.age<50?'40–49':m.age<60?'50–59':m.age<70?'60–69':'70+';
@@ -848,6 +856,19 @@ function profData(i, all, cur){
   const st=S.stats.find(x=>x.m.i===i), n=S.nSit||1;
   return {m:MK[i], hours:me.hours, avg:me.hours/n, dp:me.dp, arr:median(arr), dep:median(dep), rank:1+cur.filter(x=>x.hours>me.hours).length, act, hp, perDay, index: st&&st.index!=null? st.index : null, quad: st? st.quad : null};
 }
+
+// MK portrait: Wikimedia Commons thumbnail (free licence) with credit; initials if missing or blocked
+function mkInitials(n){ const w=String(n).replace(/[()"׳״']/g,'').split(/\s+/).filter(Boolean); return (w[0]||'')[0]+((w.length>1?w[w.length-1]:'')[0]||''); }
+function mkPhoto(m, cls){
+  const p=PHOTOS[String(m.mk_id)];
+  const img=p?`<img class="mkimg" src="${esc(p[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';
+  return `<span class="mkph ${cls||''}" aria-hidden="true"><span class="ini">${esc(mkInitials(m.mk_name))}</span>${img}</span>`;
+}
+function photoCredit(m){
+  const p=PHOTOS[String(m.mk_id)];
+  return p?`<a class="phcred" href="${esc(p[3])}" target="_blank" rel="noopener">צילום: ${esc(p[1]||'לא ידוע')} · ${esc(p[2])}</a>`:'';
+}
+document.addEventListener('error',e=>{ const t=e.target; if(t&&t.classList&&t.classList.contains('mkimg')) t.remove(); },true);
 function renderProfile(){
   buildProfDD();
   if (!PROFS.length){ const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b.hours-a.hours)[0]; PROFS=[top? top.m.i : MK[0].i]; }
@@ -861,7 +882,7 @@ function renderProfile(){
   const dayLbl=d=>DAYN[dayWd[d]]+' '+dmy(dayDate[d]);
   if (!cmp){
     const i=PROFS[0], m=MK[i], P=profData(i,all,cur);
-    $('profHead').innerHTML=`${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2><div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}${m.cabinet==='כן'?' · שר/ה':''}${m.deputy_minister==='כן'?' · סגן/ית שר':''}</div></div>`;
+    $('profHead').innerHTML=`<div class="phwrap">${mkPhoto(m,'lg')}${photoCredit(m)}</div>${LOGOS[m.party]?`<img class="pl" src="${LOGOS[m.party]}" alt="${esc(m.party)}">`:''}<div><h2>${esc(m.mk_name)}</h2><div class="sub">${esc(m.party_full)} · ${esc(m.coalition)}${m.cabinet==='כן'?' · שר/ה':''}${m.deputy_minister==='כן'?' · סגן/ית שר':''}</div></div>`;
     const fv=(k,t)=>{ const v=m[k]; if (v==null||v==='') return '–'; return t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; };
     $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
     $('profSub').textContent=sub;
@@ -877,7 +898,7 @@ function renderProfile(){
   // ---------- comparison ----------
   const Ps=PROFS.map(i=>profData(i,all,cur)), col=Ps.map((P,k)=>css(SLOTS12[k]));
   $('cmpSub').textContent=sub+' כל ח״כ מקבל צבע קבוע בכל הגרפים בעמוד.';
-  $('cmpCards').innerHTML=Ps.map((P,k)=>`<div class="ccard" style="border-top-color:${col[k]}">${LOGOS[P.m.party]?`<img class="pl" src="${LOGOS[P.m.party]}" alt="${esc(P.m.party)}">`:''}
+  $('cmpCards').innerHTML=Ps.map((P,k)=>`<div class="ccard" style="border-top-color:${col[k]}"><div class="ctop">${mkPhoto(P.m,'md')}${LOGOS[P.m.party]?`<img class="pl" src="${LOGOS[P.m.party]}" alt="${esc(P.m.party)}">`:''}</div>
     <div class="cname">${mkLink(P.m)}</div><div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
     <button class="link" data-rm="${P.m.i}">הסר</button></div>`).join('');
   $('cmpCards').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ PROFS=PROFS.filter(x=>x!==+b.dataset.rm); syncProfDD(); renderProfile(); });

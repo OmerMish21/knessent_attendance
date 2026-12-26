@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import urllib.parse
 import base64
 import csv
 import json
@@ -159,6 +161,28 @@ def load_actions(path: Path, mks: list[dict]):
     return out
 
 
+def load_photos() -> dict:
+    """MK portraits: Wikimedia Commons thumbnails, loaded by the reader's browser, with credit.
+
+    assets/mk_photos.json rows: [mk_id, he.wikipedia title, file, author, licence, repo 'c'|'l'],
+    taken from each MK's he.wikipedia page image and its Commons licence metadata
+    (free licences only). Returns {mk_id: [thumb url, author, licence, file page url]}.
+    """
+    src = HERE / "assets" / "mk_photos.json"
+    if not src.exists():
+        return {}
+    out = {}
+    for mk_id, _title, name, author, lic, repo in json.loads(src.read_text(encoding="utf-8")):
+        if not lic:
+            continue
+        h = hashlib.md5(name.encode()).hexdigest()
+        q = urllib.parse.quote(name)
+        base = "commons" if repo == "c" else "he"
+        page = ("https://commons.wikimedia.org/wiki/File:" if repo == "c" else "https://he.wikipedia.org/wiki/קובץ:") + q
+        out[str(mk_id)] = [f"https://upload.wikimedia.org/wikipedia/{base}/thumb/{h[0]}/{h[:2]}/{q}/250px-{q}", author, lic, page]
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=str(ROOT / "data" / "mk_profile" / "mk_profile_k26.csv"))
@@ -183,10 +207,11 @@ def main() -> None:
     logos = {}
     for p in sorted((HERE / "assets" / "logos").glob("*.png")):
         logos[p.stem] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+    photos = load_photos()
     cols = list(mks[0])
     data = {"built_at": datetime.now(timezone.utc).astimezone(IL).isoformat(timespec="minutes"),
             "fields": cols, "filters": filters, "mks": [[m[c] for c in cols] for m in mks],
-            "logos": logos, "start": start.isoformat(), "days": (end - start).days + 1,
+            "logos": logos, "photos": photos, "start": start.isoformat(), "days": (end - start).days + 1,
             "presence_first_day": (p0 - start).days,
             "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls],
                                              {((t.date() - start).days, (t.hour * 60 + t.minute) // POLL * POLL) for t in times}),
