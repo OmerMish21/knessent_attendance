@@ -1,6 +1,5 @@
 # Public dashboard on GitHub Pages: https://omermish21.github.io/knessent_attendance/
-# Rebuilds from the latest presence-data snapshot. Personal details (home town, distance,
-# marital status, children) are left out with --public.
+# Rebuilds from the latest presence-data snapshot (same content as the private dashboard).
 name: pages
 
 on:
@@ -33,7 +32,7 @@ jobs:
           git fetch --depth=1 origin presence-data
           git worktree add --detach presence-data FETCH_HEAD
       - name: Build public dashboard
-        run: python3 dashboard/build.py --public --out _site
+        run: python3 dashboard/build.py --out _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
