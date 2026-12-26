@@ -38,6 +38,8 @@ FILTERS = [
     ("distance_km", "מרחק מהכנסת (ק״מ)", "num", 0), ("residence", "יישוב", "cat", 0), ("marital", "מצב משפחתי", "cat", 0),
     ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0),
 ]
+# personal details kept out of the public site (--public)
+PRIVATE = {"residence", "residence_district", "distance_km", "marital", "children", "marriage_count"}
 
 
 def short_party(name: str) -> str:
@@ -156,8 +158,14 @@ def main() -> None:
     ap.add_argument("--profile", default=str(ROOT / "data" / "mk_profile" / "mk_profile_k26.csv"))
     ap.add_argument("--presence-dir", default=str(ROOT / "presence-data"))
     ap.add_argument("--actions", help="default: raw/actions in the presence dir (updated automatically), else data/actions")
+    ap.add_argument("--public", action="store_true", help="leave out home town, distance, marital status and children (public site)")
+    ap.add_argument("--out", default=str(HERE / "dist"))
     a = ap.parse_args()
     mks = load_profiles(Path(a.profile))
+    filters = FILTERS
+    if a.public:
+        mks = [{k: v for k, v in m.items() if k not in PRIVATE} for m in mks]
+        filters = [f for f in FILTERS if f[0] not in PRIVATE]
     polls, times, unknown = load_presence(Path(a.presence_dir), mks)
     auto = Path(a.presence_dir) / "raw" / "actions" / "actions_k26.csv"
     acts = load_actions(Path(a.actions) if a.actions else auto if auto.exists() else ROOT / "data" / "actions" / "actions_k26.csv", mks)
@@ -171,7 +179,7 @@ def main() -> None:
         logos[p.stem] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
     cols = list(mks[0])
     data = {"built_at": datetime.now(timezone.utc).astimezone(IL).isoformat(timespec="minutes"),
-            "fields": cols, "filters": FILTERS, "mks": [[m[c] for c in cols] for m in mks],
+            "fields": cols, "filters": filters, "mks": [[m[c] for c in cols] for m in mks],
             "logos": logos, "start": start.isoformat(), "days": (end - start).days + 1,
             "presence_first_day": (p0 - start).days,
             "presence": intervals_from_polls([(mk, (d - start).days, m) for mk, d, m in polls]),
@@ -182,10 +190,11 @@ def main() -> None:
             "actions": [v for mk, t, k in acts for v in (mk, (t.date() - start).days, t.hour * 60 + t.minute, k)],
             "actions_until": max(t for _, t, _ in acts).isoformat(timespec="minutes") if acts else None}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    (HERE / "dist").mkdir(exist_ok=True)
-    (HERE / "dist" / "data.json").write_text(js, encoding="utf-8")
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "data.json").write_text(js, encoding="utf-8")
     html = (HERE / "src" / "index.html").read_text(encoding="utf-8")
-    (HERE / "dist" / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
+    (out / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
     print(data["start"], data["days"], "days,", len(data["presence"]) // 4, "intervals,", len(acts), "actions, unknown ids", sorted(unknown))
     print(len(mks), "MKs,", len(logos), "logos")
 
