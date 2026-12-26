@@ -136,7 +136,8 @@ tr.sig td{background:rgba(43,109,232,.07)}
 @media (prefers-color-scheme: dark){ .quality.ok{background:#12352a;color:#9be3c4} }
 .mklink{color:inherit;text-decoration:none;border-bottom:1px dotted var(--axis);cursor:pointer}
 .mklink:hover{color:var(--accent);border-bottom-color:var(--accent)}
-svg text.mklink{border:0;cursor:pointer}
+svg text.mklink{border:0;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--axis);text-underline-offset:3px}
+svg rect.mkhit{fill:transparent;cursor:pointer}
 svg text.mklink:hover{fill:var(--accent)}
 .prof-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .prof-head .pl{height:54px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:4px;border:1px solid var(--border)}
@@ -414,7 +415,8 @@ function applyWindow(){
   for (let k=0;k<P.length;k+=4){ const mk=P[k], d=P[k+1], s=Math.max(P[k+2],w0), e=Math.min(P[k+3],w1), base=(mk*DAYS+d)*24; if (e<=s) continue;
     for (let h=Math.floor(s/60); h*60<e && h<24; h++){ const a=Math.max(s,h*60), b=Math.min(e,h*60+60); if(b>a) hourMin[base+h]+=b-a; }
     const key=mk*DAYS+d, g=GAPS.get(d)||[], cs=g.some(([a,b])=>Math.abs(s-b)<=10), ce=g.some(([a,b])=>Math.abs(e-a)<=10) || (d===LPD && e>=LPM), v=ARR.get(key);
-    if(!v) ARR.set(key,[s,e,cs,ce]); else { if(s<v[0]){v[0]=s; v[2]=cs;} if(e>v[1]){v[1]=e; v[3]=ce;} }
+    // an interval that starts at 00:00 is a stay carried over from the night before, not an arrival
+    if (P[k+2]>0){ if(!v) ARR.set(key,[s,e,cs,ce]); else { if(s<v[0]){v[0]=s; v[2]=cs;} if(e>v[1]){v[1]=e; v[3]=ce;} } }
     (IV.get(key)||IV.set(key,[]).get(key)).push([s,e]); }
   dayAct = new Uint16Array(N*DAYS*T);
   const A = ALL.actions; for (let k=0;k<A.length;k+=4) if (A[k+2]>=w0 && A[k+2]<w1) dayAct[(A[k]*DAYS+A[k+1])*T+A[k+3]]++;
@@ -791,7 +793,7 @@ function renderGantt(){
   dsel.innerHTML=days.map(d=>`<option value="${d}">${DAYN[dayWd[d]]} ${dmy(dayDate[d])}</option>`).join('');
   if (prev!=='' && days.includes(+prev)) dsel.value=prev; else if (days.length) dsel.value=days[0];
   const d=+dsel.value, sort=$('ganttSort').value;
-  let rows=S.stats.map(s=>({s, ivs:IV.get(s.m.i*DAYS+d)||[]})).filter(r=>r.ivs.length).map(r=>({label:r.s.m.mk_name, mk:r.s.m.i, party:r.s.m.party, color:partyColor(r.s.m.party), ivs:r.ivs, a:r.ivs[0][0], tot:r.ivs.reduce((x,v)=>x+v[1]-v[0],0)}));
+  let rows=S.stats.map(s=>({s, ivs:IV.get(s.m.i*DAYS+d)||[]})).filter(r=>r.ivs.length).map(r=>({label:r.s.m.mk_name, mk:r.s.m.i, party:r.s.m.party, color:partyColor(r.s.m.party), ivs:r.ivs, a:(ARR.get(r.s.m.i*DAYS+d)||r.ivs[0])[0], tot:r.ivs.reduce((x,v)=>x+v[1]-v[0],0)}));
   rows.sort(sort==='arr'? (x,y)=>x.a-y.a : sort==='hours'? (x,y)=>y.tot-x.tot : (x,y)=>SEG_ORDER.party.indexOf(x.party)-SEG_ORDER.party.indexOf(y.party)||x.a-y.a);
   $('ganttSub').textContent = days.length? `${rows.length} ח״כים היו בבניין ב${DAYN[dayWd[d]]} ${dmy(dayDate[d])}. כל פס הוא רצף נוכחות; הפסקה בפס = יצא ונכנס שוב.` : '';
   gantt($('ganttChart'), rows, {h0:Math.max(F.h0,6), h1:F.h1, rh:20, gapsAll:GAPS.get(d)||[]});
@@ -800,6 +802,11 @@ function renderGantt(){
 let PROFS=[];
 const PMAX=6;
 function openProfile(i){ PROFS=[i]; syncProfDD(); showTab('profile'); try { $('tabs').scrollIntoView({behavior:'smooth',block:'start'}); } catch(e){} }
+new MutationObserver(ms=>{ for (const m of ms) for (const n of m.addedNodes){ if (n.nodeType!==1) continue;
+  const ts = n.matches && n.matches('svg text[data-mk-link]') ? [n] : (n.querySelectorAll? [...n.querySelectorAll('svg text[data-mk-link]')] : []);
+  ts.forEach(t=>{ if (t.previousSibling && t.previousSibling.classList && t.previousSibling.classList.contains('mkhit')) return; let b; try { b=t.getBBox(); } catch(e){ return; } if(!b.width) return;
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('class','mkhit'); r.setAttribute('data-mk-link',t.getAttribute('data-mk-link'));
+    r.setAttribute('x',b.x-3); r.setAttribute('y',b.y-3); r.setAttribute('width',b.width+6); r.setAttribute('height',b.height+6); t.parentNode.insertBefore(r,t); }); } }).observe(document.body,{childList:true,subtree:true});
 const mkGo=e=>{ const a=e.target.closest && e.target.closest('[data-mk-link]'); if(!a) return; e.preventDefault(); e.stopPropagation(); hideTip(); openProfile(+a.getAttribute('data-mk-link')); };
 document.addEventListener('click',mkGo,true);
 document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.closest && e.target.closest('[data-mk-link]')) mkGo(e); },true);
