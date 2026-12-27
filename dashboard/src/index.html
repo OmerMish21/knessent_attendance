@@ -63,6 +63,7 @@ body[data-mode="overview"] .deeponly{display:none!important}
 #tab-overview{display:grid;gap:18px}#tab-overview[hidden]{display:none}
 .ovhead{margin-top:22px}
 .pc .t small.dd{display:block;font-size:13px;font-weight:500;color:var(--ink2);text-align:center}
+.tierleg{font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:-4px 0 12px}.tierleg span{display:inline-flex;gap:6px;align-items:center}.tierleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
 .ovrange{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ovrange .pre{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.ovrange .pre[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}.ovrange label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}.ovrange input{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}.ovlede{margin:0 0 8px;color:var(--ink2);font-size:17px}.ovhead .kicker{color:var(--accent);font-weight:700;font-size:14px}.ovhead h2{font-size:clamp(30px,4.4vw,48px);margin:2px 0 4px;line-height:1.1;letter-spacing:-.5px}.ovupd{color:var(--ink2);font-size:13px}.ovupd:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:7px}
 .ovgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}@media(max-width:820px){.ovgrid{grid-template-columns:1fr}}
 .ovcard h3{margin:0 0 4px;font-size:17px}.ovcard .big b{font-size:clamp(54px,8vw,84px);font-weight:800;color:var(--hl);line-height:1}.ovcard .big span{font-size:24px;color:var(--ink2);margin-inline-start:10px;font-weight:700}
@@ -263,6 +264,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
       <section><header><div><h2>כמה מכל מפלגה הגיעו</h2><p class="sub" id="ovPartySub"></p></div></header><div class="partyrate" id="partyRate"></div></section>
       <section><header><div><h2>מי נמצא הכי הרבה שעות בבניין?</h2><p class="sub" id="ovRangeSub"></p></div></header><div class="chart" id="ovTop"></div></section>
       <section><header><div><h2>ציון נוכחות ופעילות</h2><p class="sub">שקלול של שעות בבניין (60%) ופעולות פרלמנטריות: הצבעות, שאילתות והצעות חוק (40%). 0 עד 100, ביחס לשאר חברי הכנסת. <span id="ovScoreRange"></span></p></div></header>
+        <div class="tierleg">צבע העמודה = המפלגה. הגוון לפי הציון: <span><i style="background:color-mix(in srgb,var(--ink2) 62%,#000)"></i>גבוה (67 ומעלה)</span><span><i style="background:var(--ink2)"></i>בינוני (34–66)</span><span><i style="background:color-mix(in srgb,var(--ink2) 45%,#fff)"></i>נמוך (עד 33)</span></div>
         <div class="two"><div><h3>הציון הגבוה ביותר</h3><div class="chart" id="ovBest"></div></div><div><h3>הציון הנמוך ביותר <small style="font-weight:400">(בלי שרים וסגני שרים, שעובדים בעיקר מהמשרדים)</small></h3><div class="chart" id="ovWorst"></div></div></div></section>
       <section><header><div><h2>מי מגיע מוקדם ומי נשאר עד מאוחר</h2><p class="sub">בדרך כלל: חציון שעת ההגעה והיציאה בימי כנס.</p></div></header>
         <div class="two"><div><h3>מגיעים הכי מוקדם</h3><div class="chart" id="ovEarly"></div></div><div><h3>יוצאים הכי מאוחר</h3><div class="chart" id="ovLate"></div></div></div></section>
@@ -526,6 +528,9 @@ function buildSegs(){
 const segKey = (seg,m) => { const v=SEGS[seg].key(m); const o=SEG_ORDER[seg]; return (seg!=='party' && o.length>8 && o.indexOf(v)>=7)? 'אחר' : v; };
 const segList = seg => { const o=SEG_ORDER[seg]; return (seg!=='party' && o.length>8)? o.slice(0,7).concat(['אחר']) : o.slice(); };
 const partyColor = p => { const c=(ALL.party_colors||{})[p]; if (c) return c; const i=SEG_ORDER.party.indexOf(p); return i>=0 && i<12 ? css(SLOTS12[i]) : css('--other'); };
+// score tiers: same party hue, darker = higher score (3 steps)
+const scoreTier = v => v>=67? 2 : v>=34? 1 : 0;
+const tierColor = (p,v) => { const c=partyColor(p), t=scoreTier(v); return t===2? `color-mix(in srgb, ${c} 62%, #000)` : t===1? c : `color-mix(in srgb, ${c} 45%, #fff)`; };
 const segColor = (seg,v) => { if (seg==='party') return partyColor(v); if (v==='אחר'||v==='לא ידוע') return css('--other'); const i=SEG_ORDER[seg].indexOf(v); return i<0? css('--other') : css(SLOTS[i%8]); };
 function badge(p, size=18){ const src=LOGOS[p]; if (src) return `<img class="logo" src="${src}" alt="${esc(p)}" style="height:${size}px;max-width:${Math.round(size*2.6)}px">`;
   return `<span class="badgec" style="background:${partyColor(p)};width:${size}px;height:${size}px"></span>`; }
@@ -818,7 +823,7 @@ function renderOverview(){
     pc('הכי הרבה זמן בבניין',most,most?fmt(most.min/60)+' ש׳':'');
   const parties=SEG_ORDER.party.filter(p=>rows.some(r=>r.m.party===p)).map(p=>{ const all=rows.filter(r=>r.m.party===p), c=all.filter(r=>r.min>0).length; return {p,c,n:all.length,r:c/all.length}; }).sort((a,b)=>b.r-a.r||b.n-a.n);
   $('ovPartySub').textContent = `אחוז מחברי הכנסת של כל מפלגה שהגיעו לבניין ב${dayLong.split(',')[0]}.`;
-  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${o.c} מתוך ${o.n}">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%"></span></span><small>${o.c}/${o.n}</small></div>`).join('');
+  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${o.c} מתוך ${o.n}">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${partyColor(o.p)}"></span></span><small>${o.c}/${o.n}</small></div>`).join('');
   // period insights use the whole collection period of current MKs (not the deep-dive filters)
   ovPeriod(ovStats(PRES_D0, dayOf(ALL.last_poll.slice(0,10))));
 }
@@ -854,7 +859,7 @@ function renderOverviewRange(){
   $('ovTrio').innerHTML = pc('ההגעה המוקדמת ביותר',first,first?`${hhmm(first.arr)}<small class="dd">ב-${dd(first.arrD)}</small>`:'') + pc('היציאה המאוחרת ביותר',last,last?`${hhmm(last.dep)}<small class="dd">ב-${dd(last.depD)}</small>`:'') + pc('הכי הרבה שעות בתקופה',most,most?fmt(most.min/60)+' ש׳':'');
   const parties=SEG_ORDER.party.filter(p=>rows.some(r=>r.m.party===p)).map(p=>{ const n=rows.filter(r=>r.m.party===p).length, c=perDay.reduce((a,x)=>a+(x.byParty[p]||0),0)/nS; return {p,c,n,r:c/n}; }).sort((a,b)=>b.r-a.r||b.n-a.n);
   $('ovPartySub').textContent=`ממוצע יומי: אחוז מחברי הכנסת של כל מפלגה שהגיעו לבניין, ${rngTxt}.`;
-  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${fmt(o.c)} מתוך ${o.n} ביום כנס, בממוצע">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%"></span></span><small>${fmt(o.c)}/${o.n}</small></div>`).join('');
+  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${fmt(o.c)} מתוך ${o.n} ביום כנס, בממוצע">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${partyColor(o.p)}"></span></span><small>${fmt(o.c)}/${o.n}</small></div>`).join('');
   ovPeriod(ovStats(d0,d1));
 }
 function ovPeriod(OS){
@@ -862,15 +867,15 @@ function ovPeriod(OS){
   $('ovRangeSub').textContent='ממוצע שעות ביום כנס · '+rng;
   const stc=OS.stats.filter(s=>s.m.is_current_mk!=='לא');
   const top=stc.filter(s=>s.hours>0).sort((a,b)=>b.avgDaily-a.avgDaily).slice(0,5);
-  barH($('ovTop'), top.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s.avgDaily, color:css('--accent'), party:s.m.party})), {logo:true, rh:34, lw:150, fmtV:v=>fmt(v)+' ש׳'});
+  barH($('ovTop'), top.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s.avgDaily, color:partyColor(s.m.party), party:s.m.party})), {logo:true, rh:34, lw:150, fmtV:v=>fmt(v)+' ש׳'});
   $('ovScoreRange').textContent=rng+'.';
   const sc=stc.filter(s=>s.index!=null).sort((a,b)=>b.index-a.index);
-  const scRow=s=>({label:s.m.mk_name, mk:s.m.i, value:s.index, color:css('--accent'), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>ציון ${fmt0(s.index)} · ${fmt(s.avgDaily)} שעות ליום כנס · ${fmt0(s.nAct)} פעולות</div>`});
+  const scRow=s=>({label:s.m.mk_name, mk:s.m.i, value:s.index, color:tierColor(s.m.party,s.index), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>ציון ${fmt0(s.index)} · ${fmt(s.avgDaily)} שעות ליום כנס · ${fmt0(s.nAct)} פעולות</div>`});
   barH($('ovBest'), sc.slice(0,5).map(scRow), {logo:true, rh:34, lw:130, max:100, fmtV:fmt0});
   barH($('ovWorst'), sc.filter(s=>s.m.cabinet!=='כן' && s.m.deputy_minister!=='כן').slice(-5).reverse().map(scRow), {logo:true, rh:34, lw:130, max:100, fmtV:fmt0});
   const withA=stc.filter(s=>s.arr!=null), withD=stc.filter(s=>s.dep!=null);
   const tb=(el,rows,k)=>{ if(!rows.length){ el.innerHTML='<div class="empty">אין נתונים</div>'; return; }
-    barH(el, rows.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[k]/60, color:css('--accent'), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>${k==='arr'?'מגיע/ה':'יוצא/ת'} בדרך כלל ב-${hhmm(s[k])} (חציון, ${s.daysPresent} ימים)</div>`})),
+    barH(el, rows.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[k]/60, color:partyColor(s.m.party), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>${k==='arr'?'מגיע/ה':'יוצא/ת'} בדרך כלל ב-${hhmm(s[k])} (חציון, ${s.daysPresent} ימים)</div>`})),
       Object.assign({lw:130, rh:34, logo:true, dot:true, fmtV:v=>hhmm(v*60), fmtX:v=>String(v).padStart(2,'0')+':00'}, clockDomain(rows.map(s=>s[k]/60)))); };
   tb($('ovEarly'), withA.sort((a,b)=>a.arr-b.arr).slice(0,5), 'arr');
   tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
