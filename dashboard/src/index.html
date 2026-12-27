@@ -116,6 +116,7 @@ h3{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:500}
 svg{display:block;overflow:visible}
 svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
 svg .lbl{fill:var(--ink);font-size:12px}
+svg text.lbl.mklink{font-size:14px;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 8px;font-size:13px;color:var(--ink2)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
 .legend img{height:16px;vertical-align:-3px;margin-inline-end:4px}
@@ -688,7 +689,7 @@ function clockDomain(vals){ vals=vals.filter(v=>v!=null); if(!vals.length) retur
   let lo=Math.floor(Math.min(...vals)), hi=Math.ceil(Math.max(...vals)+.01); if(hi-lo<2){ lo=Math.max(0,lo-1); hi=Math.min(24,hi+1); }
   const span=hi-lo, step=span<=6?1:span<=12?2:3; hi=lo+Math.ceil(span/step)*step; return {min:lo,max:hi,ticks:(hi-lo)/step}; }
 function barH(el, rows, opt={}){
-  const av=opt.avatar!==false && rows.some(r=>r.mk!=null), rh=Math.max(opt.rh||22, av?32:0), lw=(opt.lw||150)+(opt.logo&&!av?36:0)+(av?rh:0);
+  const av=opt.avatar!==false && rows.some(r=>r.mk!=null), rh=Math.max(opt.rh||22, av?38:0), lw=(opt.lw||150)+(av?24:0)+(opt.logo&&!av?36:0)+(av?rh:0);
   const f=frame(el, rows.length*rh+30, {t:6,r:56,b:22,l:lw});
   const max=opt.max||niceMax(Math.max(1e-9,...rows.map(r=>r.value))), min=opt.min||0;
   const nt=opt.ticks||niceTicks(max-min);
@@ -919,7 +920,7 @@ let HATCH=0;
 function gantt(el, rows, opt={}){
   if (!rows.length){ el.innerHTML='<div class="empty">'+(opt.empty||'אין נוכחות')+'</div>'; return; }
   const sig=(opt.h0??6)+'|'+(opt.h1??24); if (el._gsig!==sig){ el._gz=null; el._gsig=sig; } el._ga=[rows,opt];
-  const logo=opt.logo!==false, av=opt.avatar!==false && rows.some(r=>r.mk!=null), rh=Math.max(opt.rh||20, av?32:0), lw=(opt.lw||150)+(logo&&!av?36:0)+(av?rh:0), h0=el._gz?el._gz[0]:(opt.h0??6), h1=el._gz?el._gz[1]:(opt.h1??24);
+  const logo=opt.logo!==false, av=opt.avatar!==false && rows.some(r=>r.mk!=null), rh=Math.max(opt.rh||20, av?36:0), lw=(opt.lw||150)+(av?24:0)+(logo&&!av?36:0)+(av?rh:0), h0=el._gz?el._gz[0]:(opt.h0??6), h1=el._gz?el._gz[1]:(opt.h1??24);
   const f=frame(el, rows.length*rh+30, {t:6,r:16,b:22,l:lw}), X=m=>f.m.l+f.iw*(m/60-h0)/(h1-h0);
   const step=(h1-h0)>12?2:(h1-h0)>5?1:(h1-h0)>2?0.5:0.25;
   const defs=svgEl('defs',{},f.svg), pt=svgEl('pattern',{id:'hatch'+(++HATCH),patternUnits:'userSpaceOnUse',width:6,height:6,patternTransform:'rotate(45)'},defs);
