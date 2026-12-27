@@ -203,9 +203,9 @@ table.cmp tr.facts-row td{background:var(--chip)}
 
 <div class="wrap">
   <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="patterns">דפוסים קבועים</button>
     <button role="tab" data-tab="anomalies">שעות חריגות וקשרים</button>
     <button role="tab" data-tab="trend">מגמת נוכחות</button>
-    <button role="tab" data-tab="patterns">דפוסים קבועים</button>
     <button role="tab" data-tab="activity">נוכחות מול פעילות</button>
     <button role="tab" data-tab="clusters">אשכולות</button>
     <button role="tab" data-tab="profile">פרופיל ח״כ</button>
@@ -1311,7 +1311,7 @@ function renderNetwork(quiet){
 }
 
 // ---------- wiring ----------
-let tab='anomalies';
+let tab='patterns';
 const RENDER={profile:renderProfile, anomalies:renderAnomalies, trend:renderTrend, patterns:renderPatterns, activity:renderActivity, clusters:renderClusters};
 function update(){ compute(); renderHeader(); RENDER[tab](); }
 function showTab(t){ tab=t; document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t)); document.querySelectorAll('.tab').forEach(x=>x.hidden = x.id!=='tab-'+t);
@@ -1339,7 +1339,7 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (R
   $('tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.tab); });
   $('builtAt').textContent='עודכן: '+fmtTime(ALL.built_at);
   initFilterState(); applyWindow(); buildFilters(); $('gran').value = (DAYS-PRES_D0)<=4? 'hour' : 'day';
-  compute(); renderHeader(); showTab(RENDER[location.hash.slice(1)]? location.hash.slice(1) : 'anomalies');
+  compute(); renderHeader(); showTab(RENDER[location.hash.slice(1)]? location.hash.slice(1) : 'patterns');
 })();
 }
 </script>
