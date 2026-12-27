@@ -779,8 +779,7 @@ function ovControls(){
   const hd=headlineDay(), LPD=dayOf(ALL.last_poll.slice(0,10)), sit=sittingDays(PRES_D0,hd);
   const prevSit=sit.filter(d=>d<hd).pop();
   const pres=[['day', hd===dayOf(iso(new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jerusalem'}))))?'היום':'יום אחרון', hd,hd],
-    ...(prevSit!=null?[['prev','יום קודם',prevSit,prevSit]]:[]),
-    ['w1','שבוע אחרון',Math.max(PRES_D0,hd-6),hd], ['w2','שבועיים',Math.max(PRES_D0,hd-13),hd], ['all','כל התקופה',PRES_D0,LPD]];
+    ['w1','שבוע אחרון',Math.max(PRES_D0,hd-6),hd]];
   const seen=new Set(); for (let i=0;i<pres.length;){ const k=pres[i][2]+'-'+pres[i][3]; if(seen.has(k)) pres.splice(i,1); else { seen.add(k); i++; } }
   const el=$('ovRange');
   el.innerHTML=pres.map(([k,l,a,b])=>`<button type="button" class="pre" data-a="${a}" data-b="${b}" aria-pressed="${OV.d0===a&&OV.d1===b}">${l}</button>`).join('')+
