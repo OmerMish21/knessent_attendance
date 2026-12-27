@@ -51,6 +51,8 @@ body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Heebo,system
 .pill.ok{background:#d9f5e3;color:#0b5c2a}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:20px;background:rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
 .kpi{background:rgba(5,15,40,.35);padding:14px 16px}
+.ndnote{margin-top:12px;font-size:13px;line-height:1.7;opacity:.95}.ndnote span{opacity:.75}.ndnote .mklink{color:inherit}
+.ndtag{display:inline-block;margin:2px 0;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--grid);color:var(--ink2)}
 .kpi .v{font-size:30px;font-weight:800;line-height:1.1}
 .kpi .l{color:var(--onbrand2);font-size:13px}
 .bar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(10,20,40,.05)}
@@ -196,6 +198,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
     <p class="lede">מתי חברי הכנסת ה-26 נמצאים בבניין, כמה זמן, ומה הם עושים שם.</p>
     <div class="status" id="status"></div>
     <div class="kpis" id="kpis"></div>
+    <div class="ndnote" id="ndNote" hidden></div>
   </div>
 </div>
 
@@ -542,9 +545,13 @@ function compute(){
     for (let d=d0; d<=d1; d++){ const b=(m.i*DAYS+d)*T; for(let t=0;t<T;t++) act[t]+=dayAct[b+t]; }
     const hours=mins/60;
     return {m,hp,wp,act,hours,daysPresent,avgDaily:hours/nSit,avgWeekly:hours/weeks,avgOnDays:daysPresent?hours/daysPresent:0,arr:median(arr),dep:median(dep)}; });
-  S={sel,stats,sitting,nSit,wdCount,d0,d1,weeks}; scoreActivity(); return S;
+  // No presence ever recorded in the chosen range = no data (null), not zero: kept out of every average and ranking.
+  // Recomputed on every load and range change, so an MK counts again as soon as a presence is reported.
+  stats.forEach(s=>s.nd = sitting.length>0 && s.daysPresent===0);
+  S={sel,all:stats,stats:stats.filter(s=>!s.nd),noData:stats.filter(s=>s.nd),sitting,nSit,wdCount,d0,d1,weeks}; scoreActivity(); return S;
 }
 function scoreActivity(){
+  S.all.forEach(s=>{ s.nAct=0; s.wAct=0; for(let t=0;t<T;t++){ if(typeOn[t]){ s.nAct+=s.act[t]; } s.wAct+=s.act[t]*W[t]; } });
   const st=S.stats; st.forEach(s=>{ s.nAct=0; s.wAct=0; for(let t=0;t<T;t++){ if(typeOn[t]){ s.nAct+=s.act[t]; } s.wAct+=s.act[t]*W[t]; } });
   const pct=key=>{ const a=st.map(x=>x[key]).sort((x,y)=>x-y); return v=>{ let lo=0,hi=a.length; while(lo<hi){const mid=(lo+hi)>>1; if(a[mid]<v) lo=mid+1; else hi=mid;} let eq=lo; while(eq<a.length&&a[eq]===v) eq++; return a.length>1? 100*((lo+eq-1)/2)/(a.length-1) : 50; }; };
   const pH=pct('hours'), pA=pct('wAct');
@@ -706,6 +713,8 @@ function renderHeader(){
   $('kpis').innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('') +
     (top? `<div class="kpi"><div class="v small">${badge(top.m.party,20)}${mkLink(top.m)}</div><div class="l">הכי הרבה שעות · ${fmt(top.avgDaily)} ליום</div></div>`:'') +
     (early? `<div class="kpi"><div class="v small">${badge(early.m.party,20)}${mkLink(early.m)}</div><div class="l">מגיע/ה הכי מוקדם · ${hhmm(early.arr)}</div></div>`:'');
+  $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
+  $('ndNote').hidden=!S.noData.length;
   $('status').innerHTML = `נוכחות: <b>${fmt0(ALL.polls)}</b> דגימות כל 5 דקות, מ-${fmtTime(ALL.first_poll)} עד ${fmtTime(ALL.last_poll)}. פעולות: מ-${dmy(dayDate[0])} עד ${fmtTime(ALL.actions_until)}.`;
 }
 
@@ -837,7 +846,7 @@ const mkGo=e=>{ const a=e.target.closest && e.target.closest('[data-mk-link]'); 
 document.addEventListener('click',mkGo,true);
 document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.closest && e.target.closest('[data-mk-link]')) mkGo(e); },true);
 function mkStatsAll(){ // all MKs (ignores MK filters, keeps date + hour window), for ranks
-  return MK.map(m=>{ let mins=0, dp=0; for (const d of S.sitting){ const b=(m.i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++) dm+=hourMin[b+h]; if(dm){dp++; mins+=dm;} } return {m, hours:mins/60, dp}; });
+  return MK.map(m=>{ let mins=0, dp=0; for (const d of S.sitting){ const b=(m.i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++) dm+=hourMin[b+h]; if(dm){dp++; mins+=dm;} } return {m, hours:mins/60, dp, nd:S.sitting.length>0&&dp===0}; });
 }
 function buildProfDD(){
   const d=$('profdd'); if (d.dataset.built) return; d.dataset.built=1;
@@ -860,8 +869,8 @@ function profData(i, all, cur){
   const me=all[i], arr=[], dep=[], perDay=[], hp=new Float64Array(24);
   S.sitting.forEach(d=>{ const b=(i*DAYS+d)*24; let dm=0; for(let h=0;h<24;h++){ hp[h]+=hourMin[b+h]; dm+=hourMin[b+h]; } perDay.push(dm/60); const ad=ARR.get(i*DAYS+d); if(ad){ if(!ad[2]) arr.push(ad[0]); if(!ad[3]) dep.push(ad[1]); } });
   const act=new Array(T).fill(0); for (let d=S.d0; d<=S.d1; d++) for (let t=0;t<T;t++) act[t]+=dayAct[(i*DAYS+d)*T+t];
-  const st=S.stats.find(x=>x.m.i===i), n=S.nSit||1;
-  return {m:MK[i], hours:me.hours, avg:me.hours/n, dp:me.dp, arr:median(arr), dep:median(dep), rank:1+cur.filter(x=>x.hours>me.hours).length, act, hp, perDay, index: st&&st.index!=null? st.index : null, quad: st? st.quad : null};
+  const st=S.stats.find(x=>x.m.i===i), n=S.nSit||1, nd=me.nd;
+  return {m:MK[i], nd, hours:nd?null:me.hours, avg:nd?null:me.hours/n, dp:nd?null:me.dp, arr:median(arr), dep:median(dep), rank:nd?null:1+cur.filter(x=>x.hours>me.hours).length, act, hp, perDay, index: st&&st.index!=null? st.index : null, quad: st? st.quad : null};
 }
 
 // MK portrait: Wikimedia Commons thumbnail (free licence) with credit; initials if missing or blocked
@@ -1011,7 +1020,7 @@ function renderProfile(){
   if (!PROFS.length){ const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b.hours-a.hours)[0]; PROFS=[top? top.m.i : MK[0].i]; }
   syncProfDD();
   const cmp=PROFS.length>1; $('profSingle').hidden=cmp; $('profCompare').hidden=!cmp;
-  const all=mkStatsAll(), cur=all.filter(x=>x.m.is_current_mk!=='לא'), n=S.nSit||1;
+  const all=mkStatsAll(), cur=all.filter(x=>x.m.is_current_mk!=='לא' && !x.nd), n=S.nSit||1;
   const hpAll=new Float64Array(24); S.sitting.forEach(d=>{ for (const x of cur){ const bb=(x.m.i*DAYS+d)*24; for(let h=0;h<24;h++) hpAll[h]+=hourMin[bb+h]; } });
   const hrs=[]; for(let h=Math.max(F.h0,5);h<F.h1;h++) hrs.push(h);
   const avgLine={name:'ממוצע הח״כים', color:css('--other'), values:hrs.map(h=>100*hpAll[h]/(60*n*(cur.length||1))), width:3};
@@ -1023,8 +1032,8 @@ function renderProfile(){
     const fv=(k,t)=>{ const v=m[k]; if (v==null||v==='') return '–'; return t==='num'? fmt(v, Number.isInteger(v)?0:1) : v; };
     $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
     $('profSub').textContent=sub;
-    $('profKpis').innerHTML=[[fmt(P.hours),'שעות בבניין'],[fmt(P.avg),'ממוצע ליום כנס'],[`${P.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(P.arr),'הגעה (חציון)'],[hhmm(P.dep),'יציאה (חציון)'],[`${P.rank}/${cur.length}`,'דירוג שעות בין הח״כים'],
-      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[])].map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+    $('profKpis').innerHTML=(P.nd? [['לא דווחה נוכחות','לא נכלל/ת בממוצעים']] : [[fmt(P.hours),'שעות בבניין'],[fmt(P.avg),'ממוצע ליום כנס'],[`${P.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(P.arr),'הגעה (חציון)'],[hhmm(P.dep),'יציאה (חציון)'],[`${P.rank}/${cur.length}`,'דירוג שעות בין הח״כים']]).concat([
+      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[])]).map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
     const C=partyColor(m.party);
     lineChart($('profHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), [{name:m.mk_name, color:C, values:hrs.map(h=>100*P.hp[h]/(60*n))}, avgLine], {h:240, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
     legend($('profHourLeg'), [[m.mk_name,C],['ממוצע הח״כים',css('--other')]]);
@@ -1036,12 +1045,12 @@ function renderProfile(){
   const Ps=PROFS.map(i=>profData(i,all,cur)), col=Ps.map((P,k)=>css(SLOTS12[k]));
   $('cmpSub').textContent=sub+' כל ח״כ מקבל צבע קבוע בכל הגרפים בעמוד.';
   $('cmpCards').innerHTML=Ps.map((P,k)=>`<div class="ccard" style="border-top-color:${col[k]}"><div class="ctop">${mkPhoto(P.m,'md')}${LOGOS[P.m.party]?`<img class="pl" src="${LOGOS[P.m.party]}" alt="${esc(P.m.party)}">`:''}</div>
-    <div class="cname">${mkLink(P.m)}</div>${P.m.role?`<div class="role sm">${esc(P.m.role)}</div>`:''}<div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
+    <div class="cname">${mkLink(P.m)}</div>${P.nd?`<div class="ndtag">לא דווחה נוכחות</div>`:''}${P.m.role?`<div class="role sm">${esc(P.m.role)}</div>`:''}<div class="sub">${esc(P.m.party)} · ${esc(P.m.coalition)}</div><div class="sub">גיל ${P.m.age??'–'} · ${P.m.seniority_terms??'–'} כנסות · ${esc(P.m.residence_region||'')}</div>
     <button class="link" data-rm="${P.m.i}">הסר</button></div>`).join('');
   $('cmpCards').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ PROFS=PROFS.filter(x=>x!==+b.dataset.rm); syncProfDD(); renderProfile(); });
   // metric table: row per metric, best value highlighted, inline bar for comparability
-  const rows=[['שעות בבניין',P=>P.hours,fmt,1],['ממוצע ליום כנס',P=>P.avg,fmt,1],['ימים שהגיע/ה',P=>P.dp,v=>`${v}/${S.sitting.length}`,1],
-    ['הגעה (חציון)',P=>P.arr,hhmm,-1],['יציאה (חציון)',P=>P.dep,hhmm,1],['דירוג שעות',P=>P.rank,v=>`${v}/${cur.length}`,-1],
+  const rows=[['שעות בבניין',P=>P.hours,fmt,1],['ממוצע ליום כנס',P=>P.avg,fmt,1],['ימים שהגיע/ה',P=>P.dp,v=>v==null?'–':`${v}/${S.sitting.length}`,1],
+    ['הגעה (חציון)',P=>P.arr,hhmm,-1],['יציאה (חציון)',P=>P.dep,hhmm,1],['דירוג שעות',P=>P.rank,v=>v==null?'–':`${v}/${cur.length}`,-1],
     ...ALL.action_types.map((t,k)=>[t,P=>P.act[k],fmt0,1]), ['מדד פעילות',P=>P.index,v=>v==null?'–':fmt0(v),1]];
   $('cmpTable').innerHTML=`<thead><tr><th>מדד</th>${Ps.map((P,k)=>`<th><i class="sw" style="background:${col[k]}"></i>${mkLink(P.m)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f,fm,dir])=>{
       const v=Ps.map(f), ok=v.filter(x=>x!=null), best=ok.length && new Set(ok).size>1? (dir>0? Math.max(...ok) : Math.min(...ok)) : null, mx=Math.max(1e-9,...ok.map(Math.abs));
@@ -1169,7 +1178,7 @@ function renderBreakdown(){
   const by=$('pointBy').value, el=$('brkChart'), typeCols=ALL.action_types.map((t,i)=>css(SLOTS[i]));
   legend($('brkLegend'), ALL.action_types.map((t,i)=>[t,typeCols[i]]).filter((x,i)=>typeOn[i]));
   let rows;
-  if (by==='mk'){ rows=S.stats.filter(s=>s.nAct>0).sort((a,b)=>b.nAct-a.nAct).slice(0,25).map(s=>({label:s.m.mk_name, mk:s.m.i, party:s.m.party, vals:[...s.act]}));
+  if (by==='mk'){ rows=S.all.filter(s=>s.nAct>0).sort((a,b)=>b.nAct-a.nAct).slice(0,25).map(s=>({label:s.m.mk_name, mk:s.m.i, party:s.m.party, vals:[...s.act]}));
     $('brkSub').textContent='25 הח״כים עם הכי הרבה פעולות בטווח.'; }
   else { const {list,by:g}=groups(by); rows=list.map(k=>{ const a=g.get(k), n=a.length; return {label:`${k} (${n})`, party: by==='party'?k:null, vals:ALL.action_types.map((t,i)=>a.reduce((x,s)=>x+s.act[i],0)/n)}; });
     $('brkSub').textContent='ממוצע פעולות לח״כ בכל קבוצה.'; }
