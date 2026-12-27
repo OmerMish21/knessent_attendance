@@ -51,6 +51,8 @@ body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Heebo,system
 .pill.ok{background:#d9f5e3;color:#0b5c2a}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:20px;background:rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
 .kpi{background:rgba(5,15,40,.35);padding:14px 16px}
+.daytitle{font-weight:700;font-size:15px;margin:14px 0 8px}
+.partyrate{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 18px;margin-top:12px}.partyrate .pr{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;font-size:13px}.partyrate .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.partyrate b{font-size:14px}.partyrate .trk{grid-column:1/3;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;display:block}.partyrate .fil{display:block;height:100%;background:#7fb2ff;border-radius:3px}.partyrate small{opacity:.75}
 .ndnote{margin-top:12px;font-size:13px;line-height:1.7;opacity:.95}.ndnote span{opacity:.75}.ndnote .mklink{color:inherit}
 .ndtag{display:inline-block;margin:2px 0;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--grid);color:var(--ink2)}
 .kpi .v{font-size:30px;font-weight:800;line-height:1.1}
@@ -197,7 +199,9 @@ table.cmp tr.facts-row td{background:var(--chip)}
     <h1>נוכחות כנסת</h1>
     <p class="lede">מתי חברי הכנסת ה-26 נמצאים בבניין, כמה זמן, ומה הם עושים שם.</p>
     <div class="status" id="status"></div>
+    <div class="daytitle" id="dayTitle"></div>
     <div class="kpis" id="kpis"></div>
+    <div class="partyrate" id="partyRate"></div>
     <div class="ndnote" id="ndNote" hidden></div>
   </div>
 </div>
@@ -705,14 +709,44 @@ const initials = p => p.replace(/[״"׳'!]/g,'').split(/\s+/).map(w=>w[0]).join(
 
 
 // ---------- header ----------
+// Operational headline: one day. From 10:00 Israel time today, before 10:00 yesterday; Friday/Saturday keep Thursday.
+function headlineDay(){
+  const now=new Date(), parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',weekday:'short'}).formatToParts(now).map(p=>[p.type,p.value]));
+  const t=new Date(`${parts.year}-${parts.month}-${parts.day}T00:00:00`); if (+parts.hour<10) t.setDate(t.getDate()-1);
+  while (t.getDay()===5 || t.getDay()===6) t.setDate(t.getDate()-1);
+  let d=dayOf(iso(t)); const LPD=dayOf(ALL.last_poll.slice(0,10)); if (d>LPD) d=LPD;   // the page is a snapshot: never past the data
+  return d;
+}
+function dayFacts(d){
+  const LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16)), live=d===LPD;
+  const by=new Map(), P=ALL.presence;
+  for (let k=0;k<P.length;k+=4){ if (P[k+1]!==d) continue; const i=P[k], o=by.get(i)||{min:0,arr:null,dep:0,now:false};
+    o.min+=P[k+3]-P[k+2]; if (P[k+2]>0 && (o.arr==null || P[k+2]<o.arr)) o.arr=P[k+2]; if (P[k+3]>o.dep) o.dep=P[k+3]; if (live && P[k+3]>=LPM) o.now=true; by.set(i,o); }
+  const act=new Map(), A=ALL.actions; for (let k=0;k<A.length;k+=4) if (A[k+1]===d) act.set(A[k],(act.get(A[k])||0)+1);
+  return {by, act, live, LPM, actDay: ALL.actions_until? dayOf(ALL.actions_until.slice(0,10)) : -1};
+}
 function renderHeader(){
-  const {stats,sitting,nSit}=S, active=stats.filter(s=>s.hours>0);
-  const totH=stats.reduce((a,s)=>a+s.hours,0), totA=stats.reduce((a,s)=>a+s.act.reduce((x,y)=>x+y,0),0);
-  const top=active.slice().sort((a,b)=>b.avgDaily-a.avgDaily)[0], early=active.filter(s=>s.arr!=null).sort((a,b)=>a.arr-b.arr)[0];
-  const k=[['\u2066'+fmt0(active.length)+' / '+fmt0(stats.length)+'\u2069','ח״כים שהגיעו'],[fmt0(sitting.length),'ימי כנס'],[fmt0(totH),'שעות נוכחות'],[fmt(active.length?totH/active.length/nSit:0),'שעות לח״כ ביום'],[fmt0(totA),'פעולות']];
-  $('kpis').innerHTML=k.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('') +
-    (top? `<div class="kpi"><div class="v small">${badge(top.m.party,20)}${mkLink(top.m)}</div><div class="l">הכי הרבה שעות · ${fmt(top.avgDaily)} ליום</div></div>`:'') +
-    (early? `<div class="kpi"><div class="v small">${badge(early.m.party,20)}${mkLink(early.m)}</div><div class="l">מגיע/ה הכי מוקדם · ${hhmm(early.arr)}</div></div>`:'');
+  const d=headlineDay(), sel=selectedMKs().filter(m=>m.is_current_mk!=='לא'), Fd=dayFacts(d);
+  const rows=sel.map(m=>({m, ...(Fd.by.get(m.i)||{min:0,arr:null,dep:0,now:false}), n:Fd.act.get(m.i)||0}));
+  const came=rows.filter(r=>r.min>0), nowIn=rows.filter(r=>r.now), avgH=came.length? came.reduce((a,r)=>a+r.min,0)/came.length/60 : 0;
+  const first=came.filter(r=>r.arr!=null).sort((a,b)=>a.arr-b.arr)[0], left=came.filter(r=>!r.now).sort((a,b)=>b.dep-a.dep)[0];
+  const most=came.slice().sort((a,b)=>b.min-a.min)[0], busy=rows.filter(r=>r.n>0).sort((a,b)=>b.n-a.n)[0];
+  const dayName=`יום ${DAYN[dayWd[d]]}, ${dmy(dayDate[d])}`;
+  $('dayTitle').innerHTML = `${dayName}${Fd.live? ` · נכון ל-${hhmm(Fd.LPM)}`:''}`;
+  const who=(r,l)=> r? `<div class="kpi"><div class="v small">${badge(r.m.party,20)}${mkLink(r.m)}</div><div class="l">${l}</div></div>` : `<div class="kpi"><div class="v small">–</div><div class="l">${l.split(' · ')[0]}</div></div>`;
+  const num=(v,l)=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const actNote = Fd.actDay>=d? null : `אין עדיין נתונים ל-${dmy(dayDate[d])}`;
+  $('kpis').innerHTML =
+    num('\u2066'+fmt0(came.length)+' / '+fmt0(rows.length)+'\u2069', 'ח״כים הגיעו') +
+    (Fd.live? num(fmt0(nowIn.length), 'בבניין עכשיו') : '') +
+    num(fmt(avgH), 'שעות בממוצע לח״כ שהגיע') +
+    who(first, `הגיע/ה ראשון/ה · ${first?hhmm(first.arr):''}`) +
+    who(left, `${Fd.live?'יצא/ה אחרון/ה עד עכשיו':'יצא/ה אחרון/ה'} · ${left?hhmm(left.dep):''}`) +
+    who(most, `הכי הרבה זמן · ${most?fmt(most.min/60)+' ש׳':''}`) +
+    (actNote? `<div class="kpi"><div class="v small">–</div><div class="l">הכי הרבה פעולות · ${actNote}</div></div>` : who(busy, `הכי הרבה פעולות · ${busy?fmt0(busy.n):''}`));
+  // share of each party's MKs who came that day
+  const parties=SEG_ORDER.party.filter(p=>rows.some(r=>r.m.party===p)).map(p=>{ const all=rows.filter(r=>r.m.party===p), c=all.filter(r=>r.min>0).length; return {p,c,n:all.length,r:c/all.length}; }).sort((a,b)=>b.r-a.r||b.n-a.n);
+  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${o.c} מתוך ${o.n}">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%"></span></span><small>${o.c}/${o.n}</small></div>`).join('');
   $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
   $('ndNote').hidden=!S.noData.length;
   $('status').innerHTML = `נוכחות: <b>${fmt0(ALL.polls)}</b> דגימות כל 5 דקות, מ-${fmtTime(ALL.first_poll)} עד ${fmtTime(ALL.last_poll)}. פעולות: מ-${dmy(dayDate[0])} עד ${fmtTime(ALL.actions_until)}.`;
