@@ -63,11 +63,10 @@ body[data-mode="overview"] .deeponly{display:none!important}
 #tab-overview{display:grid;gap:18px}#tab-overview[hidden]{display:none}
 .ovhead{margin-top:22px}
 .pc .t small.dd{display:block;font-size:13px;font-weight:500;color:var(--ink2);text-align:center}
-.tierleg{font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:-4px 0 12px}.tierleg span{display:inline-flex;gap:6px;align-items:center}.tierleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
 .ovrange{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ovrange .pre{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.ovrange .pre[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}.ovrange label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}.ovrange input{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}.ovlede{margin:0 0 8px;color:var(--ink2);font-size:17px}.ovhead .kicker{color:var(--accent);font-weight:700;font-size:14px}.ovhead h2{font-size:clamp(30px,4.4vw,48px);margin:2px 0 4px;line-height:1.1;letter-spacing:-.5px}.ovupd{color:var(--ink2);font-size:13px}.ovupd:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:7px}
 .ovgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}@media(max-width:820px){.ovgrid{grid-template-columns:1fr}}
 .ovcard h3{margin:0 0 4px;font-size:17px}.ovcard .big b{font-size:clamp(54px,8vw,84px);font-weight:800;color:var(--hl);line-height:1}.ovcard .big span{font-size:24px;color:var(--ink2);margin-inline-start:10px;font-weight:700}
-.dots{display:grid;grid-template-columns:repeat(24,1fr);gap:6px;max-width:560px;margin-top:14px}.dots i{aspect-ratio:1;border-radius:50%;background:var(--grid);cursor:pointer}.dots i.in{background:var(--accent)}.dots i.out{background:color-mix(in srgb,var(--accent) 45%,var(--surface))}.dots i:hover{outline:2px solid var(--ink)}
+.dots{display:grid;grid-template-columns:repeat(24,1fr);gap:6px;max-width:560px;margin-top:14px}.dots i{aspect-ratio:1;border-radius:50%;background:var(--grid);cursor:pointer}.dots i.in{background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.7)}.dots i.out{background:#166534}.dots i:hover{outline:2px solid var(--ink)}
 .dotleg{display:flex;gap:18px;margin-top:12px;font-size:13px;color:var(--ink2)}.dotleg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
 .side{display:grid;align-content:center;gap:16px;border-inline-start:1px solid var(--border);padding-inline-start:28px}@media(max-width:820px){.side{border:0;padding:0}}
 .side .st{display:flex;align-items:baseline;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border)}.side .st:last-child{border:0}.side .st b{font-size:44px;font-weight:800;color:var(--hl);line-height:1}.side .st div{font-weight:700}.side .st small{display:block;color:var(--ink2);font-weight:400}
@@ -264,7 +263,6 @@ table.cmp tr.facts-row td{background:var(--chip)}
       <section><header><div><h2>כמה מכל מפלגה הגיעו</h2><p class="sub" id="ovPartySub"></p></div></header><div class="partyrate" id="partyRate"></div></section>
       <section><header><div><h2>מי נמצא הכי הרבה שעות בבניין?</h2><p class="sub" id="ovRangeSub"></p></div></header><div class="chart" id="ovTop"></div></section>
       <section><header><div><h2>ציון נוכחות ופעילות</h2><p class="sub">שקלול של שעות בבניין (60%) ופעולות פרלמנטריות: הצבעות, שאילתות והצעות חוק (40%). 0 עד 100, ביחס לשאר חברי הכנסת. <span id="ovScoreRange"></span></p></div></header>
-        <div class="tierleg">צבע העמודה = המפלגה. הגוון לפי הציון: <span><i style="background:color-mix(in srgb,var(--ink2) 62%,#000)"></i>גבוה (67 ומעלה)</span><span><i style="background:var(--ink2)"></i>בינוני (34–66)</span><span><i style="background:color-mix(in srgb,var(--ink2) 45%,#fff)"></i>נמוך (עד 33)</span></div>
         <div class="two"><div><h3>הציון הגבוה ביותר</h3><div class="chart" id="ovBest"></div></div><div><h3>הציון הנמוך ביותר <small style="font-weight:400">(בלי שרים וסגני שרים, שעובדים בעיקר מהמשרדים)</small></h3><div class="chart" id="ovWorst"></div></div></div></section>
       <section><header><div><h2>מי מגיע מוקדם ומי נשאר עד מאוחר</h2><p class="sub">בדרך כלל: חציון שעת ההגעה והיציאה בימי כנס.</p></div></header>
         <div class="two"><div><h3>מגיעים הכי מוקדם</h3><div class="chart" id="ovEarly"></div></div><div><h3>יוצאים הכי מאוחר</h3><div class="chart" id="ovLate"></div></div></div></section>
@@ -528,9 +526,6 @@ function buildSegs(){
 const segKey = (seg,m) => { const v=SEGS[seg].key(m); const o=SEG_ORDER[seg]; return (seg!=='party' && o.length>8 && o.indexOf(v)>=7)? 'אחר' : v; };
 const segList = seg => { const o=SEG_ORDER[seg]; return (seg!=='party' && o.length>8)? o.slice(0,7).concat(['אחר']) : o.slice(); };
 const partyColor = p => { const c=(ALL.party_colors||{})[p]; if (c) return c; const i=SEG_ORDER.party.indexOf(p); return i>=0 && i<12 ? css(SLOTS12[i]) : css('--other'); };
-// score tiers: same party hue, darker = higher score (3 steps)
-const scoreTier = v => v>=67? 2 : v>=34? 1 : 0;
-const tierColor = (p,v) => { const c=partyColor(p), t=scoreTier(v); return t===2? `color-mix(in srgb, ${c} 62%, #000)` : t===1? c : `color-mix(in srgb, ${c} 45%, #fff)`; };
 const segColor = (seg,v) => { if (seg==='party') return partyColor(v); if (v==='אחר'||v==='לא ידוע') return css('--other'); const i=SEG_ORDER[seg].indexOf(v); return i<0? css('--other') : css(SLOTS[i%8]); };
 function badge(p, size=18){ const src=LOGOS[p]; if (src) return `<img class="logo" src="${src}" alt="${esc(p)}" style="height:${size}px;max-width:${Math.round(size*2.6)}px">`;
   return `<span class="badgec" style="background:${partyColor(p)};width:${size}px;height:${size}px"></span>`; }
@@ -812,7 +807,7 @@ function renderOverview(){
   const st=r=> r.now? 'בבניין עכשיו' : r.min? `היה/ייתה בבניין ${hhmm(r.arr)}–${hhmm(r.dep)}` : 'לא נרשמה הגעה';
   $('ovDots').innerHTML=order.map(r=>`<i class="${r.now?'in':r.min?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${esc(st(r))}"></i>`).join('');
   $('ovDots').querySelectorAll('i').forEach(el=>{ el.addEventListener('mousemove',ev=>showTip(el.dataset.tip,ev)); el.addEventListener('mouseleave',hideTip); });
-  $('ovLeg').innerHTML = (Fd.live? `<span style="--c:var(--accent)">${nowIn.length} בבניין</span><span style="--c:color-mix(in srgb,var(--accent) 45%,var(--surface))">${out.length} יצאו</span>` : `<span style="--c:color-mix(in srgb,var(--accent) 45%,var(--surface))">${came.length} הגיעו</span>`) + `<span style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
+  $('ovLeg').innerHTML = (Fd.live? `<span style="--c:#22c55e">${nowIn.length} בבניין</span><span style="--c:#166534">${out.length} יצאו</span>` : `<span style="--c:#166534">${came.length} הגיעו</span>`) + `<span style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
   const avgH=came.length? came.reduce((a,r)=>a+r.min,0)/came.length/60 : 0;
   $('ovSide').innerHTML = (Fd.live? `<div class="st"><b>${nowIn.length}</b><div>בבניין עכשיו<small>מתוך ${came.length} שהגיעו</small></div></div>`:'') +
     `<div class="st"><b>${fmt(avgH)}</b><div>שעות בממוצע<small>לח״כ שהגיע${today?' היום':''}</small></div></div>`;
@@ -849,7 +844,7 @@ function renderOverviewRange(){
   $('ovDots').innerHTML=order.map(r=>`<i class="${sh(r)>=.5?'in':r.days?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${r.days? `הגיע/ה ב-${r.days} מתוך ${sit.length} ימי כנס · ${fmt(r.min/60)} שעות`:'לא נרשמה הגעה'}"></i>`).join('');
   $('ovDots').querySelectorAll('i').forEach(el=>{ el.addEventListener('mousemove',ev=>showTip(el.dataset.tip,ev)); el.addEventListener('mouseleave',hideTip); });
   const half=came.filter(r=>sh(r)>=.5).length;
-  $('ovLeg').innerHTML=`<span style="--c:var(--accent)">${half} ברוב ימי הכנס</span><span style="--c:color-mix(in srgb,var(--accent) 45%,var(--surface))">${came.length-half} בחלק מהימים</span><span style="--c:var(--chip)">${none.length} ללא הגעה מדווחת</span>`;
+  $('ovLeg').innerHTML=`<span style="--c:#22c55e">${half} ברוב ימי הכנס</span><span style="--c:#166534">${came.length-half} בחלק מהימים</span><span style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
   const onDays=came.reduce((a,r)=>a+r.days,0), avgH=onDays? came.reduce((a,r)=>a+r.min,0)/onDays/60 : 0;
   $('ovSide').innerHTML=`<div class="st"><b>${sit.length}</b><div>ימי כנס<small>ימים שבהם נרשמה נוכחות</small></div></div>`+
     `<div class="st"><b>${fmt(avgH)}</b><div>שעות בממוצע<small>לח״כ, ביום שהגיע</small></div></div>`;
@@ -870,7 +865,7 @@ function ovPeriod(OS){
   barH($('ovTop'), top.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s.avgDaily, color:partyColor(s.m.party), party:s.m.party})), {logo:true, rh:34, lw:150, fmtV:v=>fmt(v)+' ש׳'});
   $('ovScoreRange').textContent=rng+'.';
   const sc=stc.filter(s=>s.index!=null).sort((a,b)=>b.index-a.index);
-  const scRow=s=>({label:s.m.mk_name, mk:s.m.i, value:s.index, color:tierColor(s.m.party,s.index), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>ציון ${fmt0(s.index)} · ${fmt(s.avgDaily)} שעות ליום כנס · ${fmt0(s.nAct)} פעולות</div>`});
+  const scRow=s=>({label:s.m.mk_name, mk:s.m.i, value:s.index, color:partyColor(s.m.party), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>ציון ${fmt0(s.index)} · ${fmt(s.avgDaily)} שעות ליום כנס · ${fmt0(s.nAct)} פעולות</div>`});
   barH($('ovBest'), sc.slice(0,5).map(scRow), {logo:true, rh:34, lw:130, max:100, fmtV:fmt0});
   barH($('ovWorst'), sc.filter(s=>s.m.cabinet!=='כן' && s.m.deputy_minister!=='כן').slice(-5).reverse().map(scRow), {logo:true, rh:34, lw:130, max:100, fmtV:fmt0});
   const withA=stc.filter(s=>s.arr!=null), withD=stc.filter(s=>s.dep!=null);
