@@ -165,6 +165,10 @@ svg text.mklink:hover{fill:var(--accent)}
 .mkph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .mkph.lg{width:96px;height:96px;font-size:96px}.mkph.md{width:64px;height:64px;font-size:64px}
 .role{font-size:16px;font-weight:600;color:var(--ink);margin:2px 0 3px}.role.sm{font-size:13px;line-height:1.35;margin:0}
+.smgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.smc{border:1px solid var(--border);border-radius:12px;padding:10px 12px 6px;background:var(--page)}
+.smc h4{margin:0 0 2px;font-size:15px;display:flex;gap:6px;align-items:center}.smc h4 small{margin-inline-start:auto;font-weight:400;color:var(--ink2);font-size:12px}
+.smc .sw{width:10px;height:10px;border-radius:3px;display:inline-block}.smc .st{font-size:12.5px;color:var(--ink2);margin-bottom:2px}
 .phwrap{display:flex;flex-direction:column;align-items:center;gap:3px}
 .phcred{font-size:10px;color:var(--ink2);max-width:150px;text-align:center;line-height:1.25;text-decoration:none}
 .phcred:hover{text-decoration:underline}
@@ -287,18 +291,14 @@ table.cmp tr.facts-row td{background:var(--chip)}
           <div><h3>10 המגיעים הכי מוקדם</h3><div class="chart" id="earlyChart"></div></div>
           <div><h3>10 היוצאים הכי מאוחר</h3><div class="chart" id="lateChart"></div></div>
         </div>
-        <div class="row" style="margin-top:18px">
-          <div><h3>קבוצות לפי שעת הגעה</h3><div class="chart" id="arrBins"></div></div>
-          <div><h3>קבוצות לפי שעת יציאה</h3><div class="chart" id="depBins"></div></div>
+        <div class="row" style="margin-top:22px">
+          <div><h3 id="spanTitle">יום טיפוסי לפי מפלגה</h3><p class="note">מהגעה חציונית ועד יציאה חציונית. קו מקווקו: כלל הח״כים.</p><div class="chart" id="spanChart"></div></div>
+          <div><h3>כמה ח״כים מגיעים ויוצאים בכל שעה</h3><p class="note">לפי שעת ההגעה והיציאה החציונית של כל ח״כ.</p><div class="legend" id="flowLegend"></div><div class="chart" id="flowChart"></div></div>
         </div>
-        <div class="legend" id="binLegend"></div>
       </section>
       <section>
-        <header><div><h2>באיזו שעה ובאיזה יום</h2><p class="sub">לפי הפילוח שנבחר בטאב ״מגמת נוכחות״.</p></div></header>
-        <div class="row">
-          <div><h3>% מהקבוצה בבניין, לפי שעה ביממה</h3><div class="chart" id="hourChart"></div></div>
-          <div><h3>שעות לח״כ, לפי יום בשבוע</h3><div class="chart" id="wdChart"></div></div>
-        </div>
+        <header><div><h2>באיזו שעה ובאיזה יום</h2><p class="sub">כרטיס לכל קבוצה (לפי הפילוח בטאב ״מגמת נוכחות״), כולם באותו סולם. אפור: כלל הח״כים.</p></div></header>
+        <div class="smgrid" id="smGrid"></div>
       </section>
     </div>
 
@@ -870,6 +870,78 @@ function photoCredit(m){
   return p?`<a class="phcred" href="${esc(p[3])}" target="_blank" rel="noopener">צילום: ${esc(p[1]||'לא ידוע')} · ${esc(p[2])}</a>`:'';
 }
 document.addEventListener('error',e=>{ const t=e.target; if(t&&t.classList&&t.classList.contains('mkimg')) t.remove(); },true);
+
+// Typical day per group: one bar from median arrival to median departure
+function renderSpans(seg, withT){
+  const sg=seg==='none'?'party':seg, {list,by}=groups(sg); $('spanTitle').textContent='יום טיפוסי לפי '+SEGS[sg].label;
+  const rows=list.map(g=>{ const a=by.get(g).filter(s=>s.arr!=null&&s.dep!=null); return {g, n:a.length, arr:median(a.map(s=>s.arr)), dep:median(a.map(s=>s.dep))}; })
+    .filter(r=>r.n).sort((x,y)=>x.arr-y.arr);
+  const el=$('spanChart'); if(!rows.length){ el.innerHTML='<div class="empty">אין נתונים</div>'; return; }
+  const all={arr:median(withT.map(s=>s.arr)), dep:median(withT.map(s=>s.dep).filter(v=>v!=null))};
+  const lw=sg==='party'?120:140, rh=30, f=frame(el, rows.length*rh+34, {t:8,r:16,b:26,l:lw});
+  const h0=Math.max(0,Math.floor(Math.min(...rows.map(r=>r.arr))/60)-1), h1=Math.min(24,Math.ceil(Math.max(...rows.map(r=>r.dep))/60)+1);
+  const X=m=>f.m.l+f.iw*(m/60-h0)/(h1-h0);
+  for(let h=h0;h<=h1;h++){ const x=X(h*60); svgEl('line',{x1:x,x2:x,y1:f.m.t,y2:f.m.t+f.ih,stroke:css('--grid')},f.svg);
+    if((h1-h0)<=10||h%2===0){ const t=svgEl('text',{x,y:f.h-8,'text-anchor':'middle'},f.svg); t.textContent=String(h).padStart(2,'0')+':00'; } }
+  [all.arr,all.dep].forEach(v=>{ if(v!=null) svgEl('line',{x1:X(v),x2:X(v),y1:f.m.t,y2:f.m.t+f.ih,stroke:css('--ink2'),'stroke-dasharray':'4 4','stroke-width':1.2},f.svg); });
+  rows.forEach((r,i)=>{ const y=f.m.t+i*rh+rh/2, c=segColor(sg,r.g);
+    const lab=svgEl('text',{x:f.m.l-10,y:y+4,'text-anchor':'end',style:'font-size:13px;fill:'+css('--ink')},f.svg); lab.textContent='\u2067'+r.g+'\u2069';
+    const x1=X(r.arr), x2=X(r.dep);
+    const bar=svgEl('rect',{x:x1,y:y-8,width:Math.max(4,x2-x1),height:16,rx:8,fill:c},f.svg);
+    const dur=(r.dep-r.arr)/60;
+    if (x2-x1>44){ const t=svgEl('text',{x:(x1+x2)/2,y:y+4,'text-anchor':'middle',style:'font-size:11.5px;font-weight:700;fill:#fff;pointer-events:none'},f.svg); t.textContent='\u2067'+fmt(dur)+' ש׳\u2069'; }
+    const ta=svgEl('text',{x:x1-5,y:y+4,'text-anchor':'end',style:'font-size:11px;fill:'+css('--ink2')},f.svg); ta.textContent=hhmm(r.arr);
+    const td=svgEl('text',{x:x2+5,y:y+4,'text-anchor':'start',style:'font-size:11px;fill:'+css('--ink2')},f.svg); td.textContent=hhmm(r.dep);
+    const hit=svgEl('rect',{x:f.m.l-lw,y:y-rh/2,width:f.w,height:rh,fill:'transparent'},f.svg);
+    hit.addEventListener('mousemove',ev=>showTip(`<b>${esc(r.g)}</b><div>הגעה ${hhmm(r.arr)} · יציאה ${hhmm(r.dep)} · ${fmt(dur)} שעות</div><div>חציון של ${r.n} ח״כים. כלל הח״כים: ${hhmm(all.arr)}–${hhmm(all.dep)}</div>`,ev)); hit.addEventListener('mouseleave',hideTip); });
+}
+// Arrivals and departures per clock hour, all MKs, two colours only
+function renderFlow(withT){
+  const hs=[...Array(18).keys()].map(h=>h+6), cnt=k=>hs.map(h=>withT.filter(s=>s[k]!=null && Math.floor(s[k]/60)===h).length);
+  const ser=[{name:'הגעות',color:css('--s1'),values:cnt('arr')},{name:'יציאות',color:css('--s2'),values:cnt('dep')}];
+  legend($('flowLegend'), ser.map(x=>[x.name,x.color]));
+  columnChart($('flowChart'), hs.map(h=>String(h).padStart(2,'0')), ser, {fmtTip:v=>fmt0(v)+' ח״כים'});
+}
+// Small multiples: one card per group, hourly presence line + hours per weekday, shared scales
+function renderSmall(){
+  const el=$('smGrid'); let {seg,list,by}=groups(); if(seg==='none'){ seg='party'; ({list,by}=groups('party')); }
+  let gs=list.map(g=>({g,a:by.get(g)})); const more=gs.length>16; if(more) gs=gs.sort((x,y)=>y.a.length-x.a.length).slice(0,16);
+  const hours=[...Array(17).keys()].map(h=>h+6), wds=[0,1,2,3,4];
+  const hourPct=a=>hours.map(h=>S.nSit? 100*a.reduce((x,s)=>x+s.hp[h],0)/(60*a.length*S.nSit) : 0);
+  const wdH=a=>wds.map(w=>S.wdCount[w]? a.reduce((x,s)=>x+s.wp[w],0)/60/a.length/S.wdCount[w] : 0);
+  const allH=hourPct(S.stats), allW=wdH(S.stats), data=gs.map(o=>({...o,h:hourPct(o.a),w:wdH(o.a)}));
+  const yH=niceMax(Math.max(1,...allH,...data.flatMap(d=>d.h))), yW=niceMax(Math.max(1,...allW,...data.flatMap(d=>d.w)));
+  el.innerHTML=data.map((d,i)=>{ const pk=d.h.indexOf(Math.max(...d.h)), wk=d.w.indexOf(Math.max(...d.w));
+    return `<div class="smc"><h4><i class="sw" style="background:${segColor(seg,d.g)}"></i>${seg==='party'?badge(d.g,16):''}<span>${esc(d.g)}</span><small>${d.a.length} ח״כים</small></h4>
+      <div class="st">שיא ${String(hours[pk]).padStart(2,'0')}:00 (${fmt0(d.h[pk])}%) · יום חזק: ${HEB_WD[wds[wk]]} (${fmt(d.w[wk])} ש׳)</div>
+      <div class="smh" data-i="${i}"></div><div class="smw" data-i="${i}"></div></div>`; }).join('') + (more? '<p class="note">מוצגות 16 הקבוצות הגדולות.</p>' : '');
+  const W=300;
+  el.querySelectorAll('.smh').forEach(box=>{ const d=data[+box.dataset.i], c=segColor(seg,d.g), H=96, m={l:26,r:6,t:6,b:16}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',direction:'ltr'}); box.appendChild(svg);
+    const X=i=>m.l+iw*i/(hours.length-1), Y=v=>m.t+ih-ih*v/yH;
+    [0,yH/2,yH].forEach(v=>{ svgEl('line',{x1:m.l,x2:m.l+iw,y1:Y(v),y2:Y(v),stroke:css('--grid')},svg); const t=svgEl('text',{x:m.l-4,y:Y(v)+3,'text-anchor':'end',style:'font-size:9.5px'},svg); t.textContent=fmt0(v)+'%'; });
+    [8,12,16,20].forEach(h=>{ const t=svgEl('text',{x:X(h-6),y:H-3,'text-anchor':'middle',style:'font-size:9.5px'},svg); t.textContent=h+':00'; });
+    const path=v=>v.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)).join(' ');
+    svgEl('path',{d:path(d.h)+` L${X(hours.length-1)} ${Y(0)} L${X(0)} ${Y(0)} Z`,fill:c,opacity:.16},svg);
+    svgEl('path',{d:path(allH),fill:'none',stroke:css('--other'),'stroke-width':1.5},svg);
+    svgEl('path',{d:path(d.h),fill:'none',stroke:c,'stroke-width':2.2},svg);
+    const dot=svgEl('circle',{r:3.5,fill:c,stroke:css('--page'),'stroke-width':1.5,opacity:0},svg);
+    svg.addEventListener('mousemove',ev=>{ const r=svg.getBoundingClientRect(), px=(ev.clientX-r.left)*W/r.width, i=Math.max(0,Math.min(hours.length-1,Math.round((px-m.l)/iw*(hours.length-1))));
+      dot.setAttribute('cx',X(i)); dot.setAttribute('cy',Y(d.h[i])); dot.setAttribute('opacity',1);
+      showTip(`<b>${esc(d.g)} · ${String(hours[i]).padStart(2,'0')}:00</b><div>${fmt(d.h[i])}% בבניין · כלל הח״כים ${fmt(allH[i])}%</div>`,ev); });
+    svg.addEventListener('mouseleave',()=>{ dot.setAttribute('opacity',0); hideTip(); }); });
+  el.querySelectorAll('.smw').forEach(box=>{ const d=data[+box.dataset.i], c=segColor(seg,d.g), H=70, m={l:26,r:6,t:14,b:16}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',direction:'ltr'}); box.appendChild(svg);
+    const gw=iw/wds.length, bw=Math.min(34,gw-12), Y=v=>m.t+ih-ih*v/yW;
+    svgEl('line',{x1:m.l,x2:m.l+iw,y1:Y(0),y2:Y(0),stroke:css('--axis')},svg);
+    wds.forEach((w,j)=>{ const cx=m.l+gw*(j+.5), v=d.w[j];
+      const r=svgEl('rect',{x:cx-bw/2,y:Y(v),width:bw,height:Math.max(0,Y(0)-Y(v)),rx:3,fill:c},svg);
+      svgEl('line',{x1:cx-bw/2-3,x2:cx+bw/2+3,y1:Y(allW[j]),y2:Y(allW[j]),stroke:css('--other'),'stroke-width':2},svg);
+      const vl=svgEl('text',{x:cx,y:Math.min(Y(v),Y(allW[j]))-4,'text-anchor':'middle',style:'font-size:10px;font-weight:700;fill:'+css('--ink')},svg); vl.textContent=v>0.05?fmt(v):'';
+      const t=svgEl('text',{x:cx,y:H-3,'text-anchor':'middle',style:'font-size:10px'},svg); t.textContent=HEB_WD[w];
+      const hit=svgEl('rect',{x:cx-gw/2,y:m.t-14,width:gw,height:ih+14,fill:'transparent'},svg);
+      hit.addEventListener('mousemove',ev=>showTip(`<b>${esc(d.g)} · יום ${HEB_WD[w]}</b><div>${fmt(v)} שעות לח״כ · כלל הח״כים ${fmt(allW[j])}</div>`,ev)); hit.addEventListener('mouseleave',hideTip); }); });
+}
 function renderProfile(){
   buildProfDD();
   if (!PROFS.length){ const top=S.stats.filter(s=>s.hours>0).sort((a,b)=>b.hours-a.hours)[0]; PROFS=[top? top.m.i : MK[0].i]; }
@@ -942,22 +1014,8 @@ function renderPatterns(){
     barH(el, rows.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[valKey]/60, color:partyColor(s.m.party), party:s.m.party, tip:tipT(s)})), Object.assign({lw:150, logo:true, dot:true, fmtV:v=>hhmm(v*60), fmtX:v=>String(v).padStart(2,'0')+':00'}, clockDomain(rows.map(s=>s[valKey]/60)))); };
   timeBars($('earlyChart'), withT.slice().sort((a,b)=>a.arr-b.arr).slice(0,10), 'arr');
   timeBars($('lateChart'), S.stats.filter(s=>s.dep!=null).sort((a,b)=>b.dep-a.dep).slice(0,10), 'dep');
-  const BINS=[[0,9*60,'עד 09:00'],[9*60,12*60,'09:00–12:00'],[12*60,15*60,'12:00–15:00'],[15*60,18*60,'15:00–18:00'],[18*60,21*60,'18:00–21:00'],[21*60,1440,'21:00 ומעלה']];
-  const bins=(el,k)=>{ const sgb=seg==='none'?'coalition':seg, gl=segList(sgb);
-    const rows=BINS.map(([a,b,l])=>{ const ms=withT.filter(s=>s[k]>=a && s[k]<b); return {l, ms, parts:gl.map(g=>ms.filter(s=>segKey(sgb,s.m)===g))}; });
-    const f=frame(el, 260, {t:10,r:10,b:28,l:36}), max=niceMax(Math.max(1,...rows.map(r=>r.ms.length))); yAxis(f,max,0,v=>fmt0(v));
-    const gw=f.iw/rows.length, bw=Math.min(56,gw-14);
-    rows.forEach((r,i)=>{ const x=f.m.l+gw*i+(gw-bw)/2; let y=f.m.t+f.ih;
-      const t=svgEl('text',{x:x+bw/2,y:f.h-8,'text-anchor':'middle'},f.svg); t.textContent=r.l;
-      r.parts.forEach((p,j)=>{ if(!p.length) return; const hgt=f.ih*p.length/max; y-=hgt; const rc=svgEl('rect',{x,y:y+1,width:bw,height:Math.max(1,hgt-2),rx:3,fill:segColor(sgb,gl[j])},f.svg);
-        rc.addEventListener('mousemove',ev=>showTip(`<b>${esc(r.l)} · ${esc(gl[j])} (${p.length})</b><div style="max-width:260px">${p.map(s=>esc(s.m.mk_name)).join(' · ')}</div>`,ev)); rc.addEventListener('mouseleave',hideTip); });
-      if (r.ms.length){ const v=svgEl('text',{x:x+bw/2,y:y-4,'text-anchor':'middle',class:'lbl',style:'font-weight:700'},f.svg); v.textContent=r.ms.length; } });
-    legend($('binLegend'), gl.map(g=>[g,segColor(sgb,g)])); };
-  bins($('arrBins'),'arr'); bins($('depBins'),'dep');
-  const {list:l2,by:b2}=groups(), hours=[...Array(18).keys()].map(h=>h+6);
-  lineChart($('hourChart'), hours.map(h=>h+':00'), l2.map(g=>{ const a=b2.get(g); return {name:g,color:segColor(seg,g),values:hours.map(h=>100*a.reduce((x,s)=>x+s.hp[h],0)/(60*a.length*S.nSit))}; }), {fmtTip:v=>fmt(v)+'%', fmtY:v=>fmt0(v)+'%'});
-  const wds=[0,1,2,3,4];
-  columnChart($('wdChart'), wds.map(w=>'יום '+HEB_WD[w]), l2.map(g=>{ const a=b2.get(g); return {name:g,color:segColor(seg,g),values:wds.map(w=>S.wdCount[w]? a.reduce((x,s)=>x+s.wp[w],0)/60/a.length/S.wdCount[w] : 0)}; }), {fmtTip:v=>fmt(v)+' שעות'});
+  renderSpans(seg, withT); renderFlow(withT); renderSmall();
+
 }
 
 // ---------- activity ----------
