@@ -27,18 +27,21 @@ ROOT = HERE.parent
 IL = ZoneInfo("Asia/Jerusalem")
 POLL = 5
 TF = {"true": "כן", "false": "לא"}
+# Security cabinet (ועדת השרים לענייני ביטחון לאומי), by full name; source noted in the file
+CABINET = set(json.loads((Path(__file__).parent / "assets" / "security_cabinet.json").read_text(encoding="utf-8"))["members"])
 ACTION_TYPES = ["הצבעה במליאה", "שאילתה", "הצעת חוק"]
 VOTED = {"בעד", "נגד", "נמנע"}
 SHORT = {"התאחדות הספרדים": "ש״ס", "הרשימה הערבית המאוחדת": "רע״מ"}
 # MK-table columns offered as filters: (column, label, kind, primary?)
 FILTERS = [
-    ("party", "מפלגה", "cat", 1), ("coalition", "קואליציה/אופוזיציה", "cat", 1), ("gender", "מגדר", "cat", 1),
+    ("party", "מפלגה", "cat", 1), ("coalition", "קואליציה/אופוזיציה", "cat", 1), ("role_type", "תפקיד", "cat", 1),
+    ("security_cabinet", "חבר/ת קבינט", "cat", 1), ("gender", "מגדר", "cat", 1),
     ("age", "גיל", "num", 0), ("cabinet", "שר/ה", "cat", 0), ("deputy_minister", "סגן/ית שר", "cat", 0),
     ("seniority_terms", "ותק (כנסות)", "num", 0), ("seniority_years", "ותק (שנים)", "num", 0), ("first_term", "קדנציה ראשונה", "cat", 0),
     ("origin", "ארץ לידה", "cat", 0), ("israel_born", "יליד/ת ישראל", "cat", 0), ("sector", "מגזר", "cat", 1),
     ("religious_stream", "זרם דתי", "cat", 0), ("residence_region", "אזור מגורים", "cat", 0), ("residence_district", "מחוז מגורים", "cat", 0),
     ("distance_km", "מרחק מהכנסת (ק״מ)", "num", 0), ("residence", "יישוב", "cat", 0), ("marital", "מצב משפחתי", "cat", 0),
-    ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0), ("role_type", "תפקיד", "cat", 0),
+    ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0),
 ]
 # personal details kept out of the public site (--public)
 PRIVATE = {"residence", "residence_district", "distance_km", "marital", "children", "marriage_count"}
@@ -118,6 +121,7 @@ def load_profiles(path: Path) -> list[dict]:
             "marital": marital(r.get("marital_status", "")), "children": num(r.get("children_count"), int),
             "is_current_mk": TF.get(r["is_current_mk"], ""),
             "role": role, "role_type": role_type(role),
+            "security_cabinet": "כן" if f"{r['first_name']} {r['last_name']}" in CABINET else "לא",
         })
     return out
 
