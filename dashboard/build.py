@@ -38,7 +38,7 @@ FILTERS = [
     ("origin", "ארץ לידה", "cat", 0), ("israel_born", "יליד/ת ישראל", "cat", 0), ("sector", "מגזר", "cat", 1),
     ("religious_stream", "זרם דתי", "cat", 0), ("residence_region", "אזור מגורים", "cat", 0), ("residence_district", "מחוז מגורים", "cat", 0),
     ("distance_km", "מרחק מהכנסת (ק״מ)", "num", 0), ("residence", "יישוב", "cat", 0), ("marital", "מצב משפחתי", "cat", 0),
-    ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0),
+    ("children", "מספר ילדים", "num", 0), ("is_current_mk", "ח״כ מכהן/ת", "cat", 0), ("role_type", "תפקיד", "cat", 0),
 ]
 # personal details kept out of the public site (--public)
 PRIVATE = {"residence", "residence_district", "distance_km", "marital", "children", "marriage_count"}
@@ -66,10 +66,42 @@ def num(s, cast=float):
         return None
 
 
+def role_type(pos: str) -> str:
+    """Highest official role in a Knesset-site Position text (one person can hold several)."""
+    p = pos.replace("–", "-")
+    if p.startswith("ראש הממשלה"):
+        return "ראש הממשלה"
+    if re.search(r"סג(ן|נית) (ה?שר)", p):
+        return "סגן/ית שר"
+    if re.search(r"(^|[ ,ו])(ה?שר|שרת)( |$)", p) or "ראש הממשלה" in p:   # deputy / acting PM are ministers
+        return "שר/ה"
+    if re.match(r"יוש(ב|בת)-ראש הכנסת", p):
+        return "יו״ר הכנסת"
+    if "ראש האופוזיציה" in p:
+        return "ראש האופוזיציה"
+    if re.search(r"יוש(ב|בת)-ראש (ועדת|הוועדה)", p):
+        return "יו״ר ועדה"
+    if re.search(r'סג(ן|נית) יו"ר הכנסת', p):
+        return "סגן/ית יו״ר הכנסת"
+    if "סיעת" in p:
+        return "יו״ר סיעה"
+    return "חבר/ת כנסת"
+
+
+def load_roles() -> dict:
+    """assets/mk_roles.json: current Position per site id (fetch_roles.py, from the Knesset site)."""
+    src = HERE / "assets" / "mk_roles.json"
+    return json.loads(src.read_text(encoding="utf-8")).get("roles", {}) if src.exists() else {}
+
+
 def load_profiles(path: Path) -> list[dict]:
     rows = list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    roles = load_roles()
     out = []
     for r in rows:
+        # Knesset site first; ministers who left their seat (Norwegian law) keep their CSV minister role
+        role = roles.get(r["site_id"]) or r.get("minister_role") or r.get("deputy_role") or r.get("knesset_role") or ""
+        role = " ".join(role.replace(" | ", ", ").split())
         out.append({
             "mk_name": f"{r['first_name']} {r['last_name']}", "mk_id": int(r["mk_id"]), "site_id": int(r["site_id"]),
             "party": short_party(r["faction_name"]) or "לא ידוע", "party_full": r["faction_name"],
@@ -85,6 +117,7 @@ def load_profiles(path: Path) -> list[dict]:
             "distance_km": num(r.get("distance_to_knesset_km")), "residence": r["residence"] or "לא ידוע",
             "marital": marital(r.get("marital_status", "")), "children": num(r.get("children_count"), int),
             "is_current_mk": TF.get(r["is_current_mk"], ""),
+            "role": role, "role_type": role_type(role),
         })
     return out
 
