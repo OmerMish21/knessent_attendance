@@ -63,6 +63,7 @@ body[data-mode="overview"] .deeponly{display:none!important}
 #tab-overview{display:grid;gap:18px}#tab-overview[hidden]{display:none}
 .ovhead{margin-top:22px}
 .pc .t small.dd{display:block;font-size:13px;font-weight:500;color:var(--ink2);text-align:center}
+.dotleg .legbtn{cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--border)}.dotleg .legbtn:hover{background:var(--chip);color:var(--ink)}
 .ovrange{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ovrange .pre{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.ovrange .pre[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}.ovrange label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}.ovrange input{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}.ovlede{margin:0 0 8px;color:var(--ink2);font-size:17px}.ovhead .kicker{color:var(--accent);font-weight:700;font-size:14px}.ovhead h2{font-size:clamp(30px,4.4vw,48px);margin:2px 0 4px;line-height:1.1;letter-spacing:-.5px}.ovupd{color:var(--ink2);font-size:13px}.ovupd:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:7px}
 .ovgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}@media(max-width:820px){.ovgrid{grid-template-columns:1fr}}
 .ovcard h3{margin:0 0 4px;font-size:17px}.ovcard .big b{font-size:clamp(54px,8vw,84px);font-weight:800;color:var(--hl);line-height:1}.ovcard .big span{font-size:24px;color:var(--ink2);margin-inline-start:10px;font-weight:700}
@@ -458,6 +459,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
 </div>
 <div class="tip" id="tip"></div>
 <div class="flowpick" id="flowPick" hidden role="dialog"></div>
+<div class="flowpick" id="ovPick" hidden role="dialog"></div>
 
 <script id="data" type="application/json">/*__DATA__*/</script>
 <script>
@@ -806,7 +808,8 @@ function renderOverview(){
   const st=r=> r.now? 'בבניין עכשיו' : r.min? `היה/ייתה בבניין ${hhmm(r.arr)}–${hhmm(r.dep)}` : 'לא נרשמה הגעה';
   $('ovDots').innerHTML=order.map(r=>`<i class="${r.now?'in':r.min?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${esc(st(r))}"></i>`).join('');
   $('ovDots').querySelectorAll('i').forEach(el=>{ el.addEventListener('mousemove',ev=>showTip(el.dataset.tip,ev)); el.addEventListener('mouseleave',hideTip); });
-  $('ovLeg').innerHTML = (Fd.live? `<span style="--c:#22c55e">${nowIn.length} בבניין</span><span style="--c:#166534">${out.length} יצאו</span>` : `<span style="--c:#166534">${came.length} הגיעו</span>`) + `<span style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
+  $('ovLeg').innerHTML = (Fd.live? `<span data-k="in" style="--c:#22c55e">${nowIn.length} בבניין</span><span data-k="out" style="--c:#166534">${out.length} יצאו</span>` : `<span data-k="out" style="--c:#166534">${came.length} הגיעו</span>`) + `<span data-k="none" style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
+  ovLegBind({in:{t:'בבניין עכשיו',l:nowIn}, out:{t:Fd.live?'הגיעו ויצאו':'הגיעו',l:Fd.live?out:came}, none:{t:'ללא הגעה מדווחת',l:none}}, r=>r.min? (r.now?`מ-${hhmm(r.arr)}`:`${hhmm(r.arr)}–${hhmm(r.dep)}`) : '');
   const avgH=came.length? came.reduce((a,r)=>a+r.min,0)/came.length/60 : 0;
   $('ovSide').innerHTML = (Fd.live? `<div class="st"><b>${nowIn.length}</b><div>בבניין עכשיו<small>מתוך ${came.length} שהגיעו</small></div></div>`:'') +
     `<div class="st"><b>${fmt(avgH)}</b><div>שעות בממוצע<small>לח״כ שהגיע${today?' היום':''}</small></div></div>`;
@@ -820,6 +823,24 @@ function renderOverview(){
   $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${o.c} מתוך ${o.n}">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${partyColor(o.p)}"></span></span><small>${o.c}/${o.n}</small></div>`).join('');
   // period insights use the whole collection period of current MKs (not the deep-dive filters)
   ovPeriod(ovStats(PRES_D0, dayOf(ALL.last_poll.slice(0,10))));
+}
+// click a legend category under the dots: small window listing those MKs, grouped by party
+function ovLegBind(groups, note){
+  const panel=$('ovPick'), close=()=>{ panel.hidden=true; };
+  $('ovLeg').querySelectorAll('[data-k]').forEach(sp=>{ const g=groups[sp.dataset.k]; if(!g) return; sp.classList.add('legbtn'); sp.setAttribute('role','button'); sp.tabIndex=0;
+    const open=ev=>{ ev.stopPropagation(); const byP=new Map(); g.l.forEach(r=>{ if(!byP.has(r.m.party)) byP.set(r.m.party,[]); byP.get(r.m.party).push(r); });
+      const parts=[...byP].sort((a,b)=>b[1].length-a[1].length);
+      panel.innerHTML=`<div class="fphead"><b>${esc(g.t)}</b><button class="x" type="button" aria-label="סגירה" data-close>✕</button></div><div class="fpsub">${g.l.length} ח״כים</div>`+
+        (g.l.length? parts.map(([pt,ms])=>`<div class="fprow"><div class="fpp">${badge(pt,16)}<span>${esc(pt)}</span><small>${ms.length}</small></div><div class="fpn">${ms.sort((a,b)=>a.m.mk_name.localeCompare(b.m.mk_name,'he')).map(r=>`<span title="${esc(note(r))}">${mkLink(r.m)}</span>`).join('')}</div></div>`).join('') : '<div class="empty">אין</div>');
+      panel.hidden=false; const W=panel.offsetWidth, H=panel.offsetHeight, b=sp.getBoundingClientRect();
+      panel.style.left=Math.max(8,Math.min(innerWidth-W-8, b.left+b.width/2-W/2))+'px'; panel.style.top=(b.bottom+H+8<innerHeight? b.bottom+8 : Math.max(8,b.top-H-8))+'px';
+      panel.querySelector('[data-close]').onclick=close; };
+    sp.onclick=open; sp.onkeydown=e=>{ if(e.key==='Enter'||e.key===' ') open(e); }; });
+  if (!panel.dataset.bound){ panel.dataset.bound=1;
+    document.addEventListener('pointerdown',e=>{ if(!panel.hidden && !panel.contains(e.target) && !e.target.closest('#ovLeg')) close(); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+    addEventListener('scroll',()=>{ if(!panel.hidden) close(); },{passive:true}); }
+  close();
 }
 function renderOverviewRange(){
   const {d0,d1}=OV, sit=sittingDays(d0,d1), cur=MK.filter(m=>m.is_current_mk!=='לא'), live=d1===dayOf(ALL.last_poll.slice(0,10));
@@ -843,7 +864,8 @@ function renderOverviewRange(){
   $('ovDots').innerHTML=order.map(r=>`<i class="${sh(r)>=.5?'in':r.days?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${r.days? `הגיע/ה ב-${r.days} מתוך ${sit.length} ימי כנס · ${fmt(r.min/60)} שעות`:'לא נרשמה הגעה'}"></i>`).join('');
   $('ovDots').querySelectorAll('i').forEach(el=>{ el.addEventListener('mousemove',ev=>showTip(el.dataset.tip,ev)); el.addEventListener('mouseleave',hideTip); });
   const half=came.filter(r=>sh(r)>=.5).length;
-  $('ovLeg').innerHTML=`<span style="--c:#22c55e">${half} ברוב ימי הכנס</span><span style="--c:#166534">${came.length-half} בחלק מהימים</span><span style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
+  $('ovLeg').innerHTML=`<span data-k="in" style="--c:#22c55e">${half} ברוב ימי הכנס</span><span data-k="out" style="--c:#166534">${came.length-half} בחלק מהימים</span><span data-k="none" style="--c:var(--grid)">${none.length} ללא הגעה מדווחת</span>`;
+  ovLegBind({in:{t:'הגיעו ברוב ימי הכנס',l:came.filter(r=>sh(r)>=.5)}, out:{t:'הגיעו בחלק מהימים',l:came.filter(r=>sh(r)<.5)}, none:{t:'ללא הגעה מדווחת',l:none}}, r=>r.days?`${r.days}/${sit.length} ימים`:'');
   const onDays=came.reduce((a,r)=>a+r.days,0), avgH=onDays? came.reduce((a,r)=>a+r.min,0)/onDays/60 : 0;
   $('ovSide').innerHTML=`<div class="st"><b>${sit.length}</b><div>ימי כנס<small>ימים שבהם נרשמה נוכחות</small></div></div>`+
     `<div class="st"><b>${fmt(avgH)}</b><div>שעות בממוצע<small>לח״כ, ביום שהגיע</small></div></div>`;
