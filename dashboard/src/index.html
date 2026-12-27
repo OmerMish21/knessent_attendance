@@ -165,7 +165,7 @@ svg text.mklink:hover{fill:var(--accent)}
 .mkph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .mkph.lg{width:96px;height:96px;font-size:96px}.mkph.md{width:64px;height:64px;font-size:64px}
 .role{font-size:16px;font-weight:600;color:var(--ink);margin:2px 0 3px}.role.sm{font-size:13px;line-height:1.35;margin:0}
-.flowpick{margin-top:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface)}.flowpick .fphead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}.flowpick .fphead span{color:var(--ink2);font-size:12.5px}.flowpick .fphead .link{margin-inline-start:auto}.flowpick .chips{display:flex;flex-wrap:wrap;gap:5px}.flowpick small{color:var(--ink2);margin-inline-start:2px;direction:ltr}
+.flowpick{position:fixed;z-index:60;width:min(360px,92vw);max-height:60vh;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface);box-shadow:0 12px 34px rgba(0,0,0,.18)}.flowpick .fphead{display:flex;gap:8px;align-items:center}.flowpick .x{margin-inline-start:auto;border:0;background:none;font-size:15px;cursor:pointer;color:var(--ink2)}.flowpick .fpsub{color:var(--ink2);font-size:12.5px;margin:2px 0 8px}.flowpick .fprow{padding:6px 0;border-top:1px solid var(--grid)}.flowpick .fpp{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px}.flowpick .fpp small{color:var(--ink2);font-weight:400}.flowpick .fpn{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;margin-top:3px}
 .flowbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.flowbar select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}
 .smgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .smc{border:1px solid var(--border);border-radius:12px;padding:10px 12px 6px;background:var(--page)}
@@ -295,7 +295,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
         </div>
         <div class="row" style="margin-top:22px">
           <div><h3 id="spanTitle">יום טיפוסי לפי מפלגה</h3><p class="note">מהגעה חציונית ועד יציאה חציונית. קו מקווקו: כלל הח״כים.</p><div class="chart" id="spanChart"></div></div>
-          <div><h3 id="flowTitle">כמה ח״כים מגיעים ויוצאים בכל שעה</h3><p class="note" id="flowNote">לפי שעת ההגעה והיציאה החציונית של כל ח״כ.</p><div class="flowbar"><select id="flowView" aria-label="תצוגה"><option value="cols">עמודות לפי שעה</option><option value="sankey">זרימה: מתי הגיעו ← מתי יצאו</option></select><div class="legend" id="flowLegend"></div></div><div class="chart" id="flowChart"></div><div class="flowpick" id="flowPick" hidden></div></div>
+          <div><h3 id="flowTitle">כמה ח״כים מגיעים ויוצאים בכל שעה</h3><p class="note" id="flowNote">לפי שעת ההגעה והיציאה החציונית של כל ח״כ.</p><div class="flowbar"><select id="flowView" aria-label="תצוגה"><option value="cols">עמודות לפי שעה</option><option value="sankey">זרימה: מתי הגיעו ← מתי יצאו</option></select><div class="legend" id="flowLegend"></div></div><div class="chart" id="flowChart"></div></div>
         </div>
       </section>
       <section>
@@ -406,6 +406,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
   </footer>
 </div>
 <div class="tip" id="tip"></div>
+<div class="flowpick" id="flowPick" hidden role="dialog"></div>
 
 <script id="data" type="application/json">/*__DATA__*/</script>
 <script>
@@ -933,13 +934,23 @@ function sankey(el, withT, H){
   const colA=i=>css(['--s6','--s3','--s10','--s1','--s7'][i]);
   const offA=pA.map(p=>p&&p.y), offD=pD.map(p=>p&&p.y), paths=[]; let sel=null;
   const panel=$('flowPick');
-  const pick=(test,title)=>{ const key=title; if(sel===key){ sel=null; paths.forEach(([p])=>p.setAttribute('opacity',.38)); panel.hidden=true; return; }
-    sel=key; const chosen=paths.filter(([,l])=>test(l)); paths.forEach(([p,l])=>p.setAttribute('opacity',test(l)?.8:.1));
-    const list=chosen.flatMap(([,l])=>l.ms).sort((a,b)=>a.arr-b.arr);
+  const close=()=>{ sel=null; paths.forEach(([p])=>p.setAttribute('opacity',.38)); panel.hidden=true; };
+  const pick=(test,title,ev)=>{ if(sel===title){ close(); return; }
+    sel=title; hideTip(); const chosen=paths.filter(([,l])=>test(l)); paths.forEach(([p,l])=>p.setAttribute('opacity',test(l)?.8:.1));
+    const list=chosen.flatMap(([,l])=>l.ms), byP=new Map();
+    list.forEach(s=>{ if(!byP.has(s.m.party)) byP.set(s.m.party,[]); byP.get(s.m.party).push(s); });
+    const parts=[...byP].sort((a,b)=>b[1].length-a[1].length);
+    panel.innerHTML=`<div class="fphead"><b>${title}</b><button class="x" type="button" aria-label="סגירה" data-close>✕</button></div>
+      <div class="fpsub">${list.length} ח״כים · ${parts.length} מפלגות</div>
+      ${parts.map(([pt,ms])=>`<div class="fprow"><div class="fpp">${badge(pt,16)}<span>${esc(pt)}</span><small>${ms.length}</small></div><div class="fpn">${ms.sort((a,b)=>a.arr-b.arr).map(s=>`<span title="הגעה ${hhmm(s.arr)} · יציאה ${hhmm(s.dep)}">${mkLink(s.m)}</span>`).join('')}</div></div>`).join('')}`;
     panel.hidden=false;
-    panel.innerHTML=`<div class="fphead"><b>${title}</b><span>${list.length} ח״כים · ממוינים לפי שעת הגעה</span><button class="link" type="button" data-close>סגירה</button></div>
-      <div class="chips">${list.map(s=>`<span class="mchip" title="הגעה ${hhmm(s.arr)} · יציאה ${hhmm(s.dep)}">${badge(s.m.party,15)}${mkLink(s.m)}<small>${hhmm(s.arr)}–${hhmm(s.dep)}</small></span>`).join('')}</div>`;
-    panel.querySelector('[data-close]').onclick=()=>{ sel=null; paths.forEach(([p])=>p.setAttribute('opacity',.38)); panel.hidden=true; }; };
+    const W=panel.offsetWidth, Hh=panel.offsetHeight, x=ev? ev.clientX : innerWidth/2, y=ev? ev.clientY : innerHeight/2;
+    panel.style.left=Math.max(8,Math.min(innerWidth-W-8, x-W/2))+'px'; panel.style.top=Math.max(8,Math.min(innerHeight-Hh-8, y+14))+'px';
+    panel.querySelector('[data-close]').onclick=close; };
+  if (!panel.dataset.bound){ panel.dataset.bound=1;
+    document.addEventListener('pointerdown',e=>{ if(!panel.hidden && !panel.contains(e.target) && !e.target.closest('#flowChart')) panel.querySelector('[data-close]')?.click(); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !panel.hidden) panel.querySelector('[data-close]')?.click(); });
+    addEventListener('scroll',()=>{ if(!panel.hidden) panel.querySelector('[data-close]')?.click(); },{passive:true}); }
   panel.hidden=true;
   // draw flows, ordered so they don't cross more than needed
   links.filter(l=>l.ms.length).sort((a,b)=>a.i-b.i||a.j-b.j).forEach(l=>{ const w=l.ms.length*k, y1=offA[l.i], y2=offD[l.j]; offA[l.i]+=w; offD[l.j]+=w;
@@ -948,11 +959,11 @@ function sankey(el, withT, H){
     const pth=svgEl('path',{d,fill:colA(l.i),opacity:.38,style:'cursor:pointer'},f.svg); paths.push([pth,l]);
     pth.addEventListener('mousemove',ev=>{ if(!sel) pth.setAttribute('opacity',.7); showTip(`<b>הגיעו ${A[l.i][2]} · יצאו ${D[l.j][2]}</b><div>${l.ms.length} ח״כים · לחיצה להצגת השמות</div>`,ev); });
     pth.addEventListener('mouseleave',()=>{ if(!sel) pth.setAttribute('opacity',.38); hideTip(); });
-    pth.addEventListener('click',()=>pick(x=>x===l, `הגיעו ${A[l.i][2]} ויצאו ${D[l.j][2]}`)); });
+    pth.addEventListener('click',ev=>pick(x=>x===l, `הגיעו ${A[l.i][2]} ויצאו ${D[l.j][2]}`, ev)); });
   const lab=(x,y,txt,anchor,bold)=>{ const t=svgEl('text',{x,y,'text-anchor':anchor,style:`font-size:12.5px;${bold?'font-weight:700;':''}fill:${css('--ink')}`},f.svg); t.textContent='\u2067'+txt+'\u2069'; };
-  pA.forEach((p,i)=>{ if(!p) return; const r=svgEl('rect',{x:xA,y:p.y,width:nw,height:Math.max(2,p.h),rx:3,fill:colA(i),style:'cursor:pointer'},f.svg); r.addEventListener('click',()=>pick(l=>l.i===i,'הגיעו '+A[i][2]));
+  pA.forEach((p,i)=>{ if(!p) return; const r=svgEl('rect',{x:xA,y:p.y,width:nw,height:Math.max(2,p.h),rx:3,fill:colA(i),style:'cursor:pointer'},f.svg); r.addEventListener('click',ev=>pick(l=>l.i===i,'הגיעו '+A[i][2],ev));
     lab(xA-8,p.y+p.h/2,A[i][2],'end',true); lab(xA-8,p.y+p.h/2+15,nA[i]+' ח״כים','end'); });
-  pD.forEach((p,j)=>{ if(!p) return; const r=svgEl('rect',{x:xD,y:p.y,width:nw,height:Math.max(2,p.h),rx:3,fill:css('--out'),style:'cursor:pointer'},f.svg); r.addEventListener('click',()=>pick(l=>l.j===j,'יצאו '+D[j][2]));
+  pD.forEach((p,j)=>{ if(!p) return; const r=svgEl('rect',{x:xD,y:p.y,width:nw,height:Math.max(2,p.h),rx:3,fill:css('--out'),style:'cursor:pointer'},f.svg); r.addEventListener('click',ev=>pick(l=>l.j===j,'יצאו '+D[j][2],ev));
     lab(xD+nw+8,p.y+p.h/2,D[j][2],'start',true); lab(xD+nw+8,p.y+p.h/2+15,nD[j]+' ח״כים','start'); });
 }
 // Small multiples: one card per group, hourly presence line + hours per weekday, shared scales
