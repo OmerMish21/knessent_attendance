@@ -28,6 +28,7 @@ IL = ZoneInfo("Asia/Jerusalem")
 POLL = 5
 TF = {"true": "כן", "false": "לא"}
 # Security cabinet (ועדת השרים לענייני ביטחון לאומי), by full name; source noted in the file
+POLITICAL = {k: v for k, v in json.loads((Path(__file__).parent / "assets" / "political_roles.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 CABINET = set(json.loads((Path(__file__).parent / "assets" / "security_cabinet.json").read_text(encoding="utf-8"))["members"])
 ACTION_TYPES = ["הצבעה במליאה", "שאילתה", "הצעת חוק"]
 VOTED = {"בעד", "נגד", "נמנע"}
@@ -82,6 +83,10 @@ def role_type(pos: str) -> str:
         return "יו״ר הכנסת"
     if "ראש האופוזיציה" in p:
         return "ראש האופוזיציה"
+    if 'יו"ר הקואליציה' in p:
+        return "יו״ר הקואליציה"
+    if "מרכז האופוזיציה" in p or "מרכזת האופוזיציה" in p:
+        return "מרכז/ת האופוזיציה"
     if re.search(r"יוש(ב|בת)-ראש (ועדת|הוועדה)", p):
         return "יו״ר ועדה"
     if re.search(r'סג(ן|נית) יו"ר הכנסת', p):
@@ -105,6 +110,10 @@ def load_profiles(path: Path) -> list[dict]:
         # Knesset site first; ministers who left their seat (Norwegian law) keep their CSV minister role
         role = roles.get(r["site_id"]) or r.get("minister_role") or r.get("deputy_role") or r.get("knesset_role") or ""
         role = " ".join(role.replace(" | ", ", ").split())
+        # party roles the Knesset site does not list (coalition chair, opposition whip): assets/political_roles.json
+        extra = POLITICAL.get(f"{r['first_name']} {r['last_name']}")
+        if extra and extra not in role:
+            role = f"{extra}, {role}" if role else extra
         out.append({
             "mk_name": f"{r['first_name']} {r['last_name']}", "mk_id": int(r["mk_id"]), "site_id": int(r["site_id"]),
             "party": short_party(r["faction_name"]) or "לא ידוע", "party_full": r["faction_name"],
