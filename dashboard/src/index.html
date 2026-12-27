@@ -242,11 +242,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
   </div>
 </header>
 
-<div class="deeponly">
-<div class="deepintro"><div class="wrap"><b>חקירת עומק</b> · כל הנתונים, עם סינון לפי כל מאפיין של חברי הכנסת. <button class="link" type="button" data-mode="overview">חזרה לתמונת המצב</button>
-  <div class="ndnote" id="ndNote" hidden></div></div></div>
-<div class="bar"><div class="wrap" id="filters"></div></div>
-</div>
+<div class="bar deeponly"><div class="wrap" id="filters"></div></div>
 
 <div class="wrap">
   <main>
@@ -815,8 +811,8 @@ function renderOverview(){
   tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
 }
 function renderHeader(){
-  $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
-  $('ndNote').hidden=!S.noData.length;
+  if ($('ndNote')) { $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
+  $('ndNote').hidden=!S.noData.length; }
   $('status').innerHTML = `נוכחות: <b>${fmt0(ALL.polls)}</b> דגימות כל 5 דקות, מ-${fmtTime(ALL.first_poll)} עד ${fmtTime(ALL.last_poll)}. פעולות: מ-${dmy(dayDate[0])} עד ${fmtTime(ALL.actions_until)}.`;
 }
 
