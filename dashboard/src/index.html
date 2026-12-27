@@ -221,12 +221,6 @@ table.cmp tr.facts-row td{background:var(--chip)}
     <!-- ===== anomalies + ties ===== -->
     <div class="tab" id="tab-anomalies">
       <section>
-        <header><div><h2>מי נשאר הכי הרבה</h2><p class="sub">ממוצע שעות ביום כנס. מי מגיע ראשון ומי יוצא אחרון: בטאב ״דפוסים קבועים״.</p></div></header>
-        <div class="row3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">
-          <div><div class="chart" id="ldTop"></div></div>
-        </div>
-      </section>
-      <section>
         <header>
           <div><h2>מי נמצא בבניין כשכמעט אף אחד אחר לא שם</h2><p class="sub">חלק השעות של כל ח״כ שנופלות ב״שעות שקטות״.</p></div>
           <div class="controls"><label class="f">שעה שקטה = פחות מ-<select id="quietThr"><option>5</option><option selected>15</option><option>25</option></select>% מהח״כים בבניין</label></div>
@@ -474,7 +468,7 @@ function buildSegs(){
   SEGS = {none:{label:'ללא פילוח', key:()=>'כל הנבחרים'}};
   FILTERS.forEach(([k,l,t])=>{ if (t==='cat' && !['residence','is_current_mk'].includes(k)) SEGS[k]={label:l,key:m=>m[k]}; });
   SEGS.age_band={label:'קבוצת גיל',key:m=>m.age_band}; SEGS.sen_band={label:'ותק',key:m=>m.sen_band}; SEGS.dist_band={label:'מרחק מהכנסת',key:m=>m.dist_band};
-  const fixed = {age_band:['עד 39','40–49','50–59','60–69','70+','לא ידוע'], sen_band:['קדנציה ראשונה','2 כנסות','3–4 כנסות','5+ כנסות'], dist_band:['עד 20 ק״מ','20–60 ק״מ','60–120 ק״מ','120+ ק״מ','לא ידוע'], role_type:['ראש הממשלה','שר/ה','סגן/ית שר','יו״ר הכנסת','ראש האופוזיציה','יו״ר ועדה','סגן/ית יו״ר הכנסת','יו״ר סיעה','חבר/ת כנסת']};
+  const fixed = {age_band:['עד 39','40–49','50–59','60–69','70+','לא ידוע'], sen_band:['קדנציה ראשונה','2 כנסות','3–4 כנסות','5+ כנסות'], dist_band:['עד 20 ק״מ','20–60 ק״מ','60–120 ק״מ','120+ ק״מ','לא ידוע'], role_type:['ראש הממשלה','שר/ה','סגן/ית שר','יו״ר הכנסת','ראש האופוזיציה','יו״ר הקואליציה','מרכז/ת האופוזיציה','יו״ר ועדה','סגן/ית יו״ר הכנסת','יו״ר סיעה','חבר/ת כנסת']};
   Object.keys(SEGS).concat(FILTERS.filter(f=>f[2]==='cat').map(f=>f[0])).forEach(k=>{ if (fixed[k]) { SEG_ORDER[k]=fixed[k].filter(v=>MK.some(m=>m[k]===v)); return; }
     const key = SEGS[k]? SEGS[k].key : (m=>m[k]); const cnt={}; MK.forEach(m=>{const v=key(m); cnt[v]=(cnt[v]||0)+1;});
     SEG_ORDER[k]=Object.keys(cnt).sort((a,b)=>(a==='לא ידוע')-(b==='לא ידוע') || cnt[b]-cnt[a] || a.localeCompare(b,'he')); });
@@ -1302,7 +1296,6 @@ function quietSlots(thr){ // per sitting day+hour: share of filtered MKs present
   for (const d of S.sitting) for (let h=0;h<24;h++){ let occ=0; st.forEach(s=>occ+=hourMin[(s.m.i*DAYS+d)*24+h]); if(!occ) continue; const share=occ/(60*n); if(share<thr) out.push([d,h]); }
   return out; }
 function renderAnomalies(){
-  leaderCharts($('ldTop'),null,null,10);
   const thr=(+$('quietThr').value)/100, st=S.stats, quiet=quietSlots(thr), qs=new Set(quiet.map(([d,h])=>d*24+h));
   const rows=st.map(s=>{ let tot=0,q=0; for (const d of S.sitting) for(let h=0;h<24;h++){ const v=hourMin[(s.m.i*DAYS+d)*24+h]; if(!v) continue; tot+=v; if(qs.has(d*24+h)) q+=v; } return {s,tot,quiet:q}; });
   const minH=Math.min(10, Math.max(1, S.sitting.length*1.5)), ok=rows.filter(r=>r.tot>=minH*60).map(r=>({...r,q:100*r.quiet/r.tot})).sort((a,b)=>b.q-a.q), top=ok.slice(0,15);
