@@ -761,7 +761,8 @@ function barH(el, rows, opt={}){
     const v=svgEl('text',{x:f.m.l+w+(opt.dot?10:4),y:y+rh/2+1,'text-anchor':'start'},f.svg); v.textContent=(opt.fmtV||fmt)(r.value);
     const hit=svgEl('rect',{x:0,y:y-3,width:f.w,height:rh,fill:'transparent'},f.svg);
     if (r.mk!=null){ hit.setAttribute('data-mk-link',r.mk); hit.style.cursor='pointer'; } // the whole row opens the profile
-    hit.addEventListener('mousemove',ev=>showTip(r.tip||`<b>${esc(r.label)}</b>: ${(opt.fmtV||fmt)(r.value)}`,ev)); hit.addEventListener('mouseleave',hideTip); });
+    const tipHtml=(()=>{ let t=r.tip||`<b>${esc(r.label)}</b>: ${(opt.fmtV||fmt)(r.value)}`; if (r.mk!=null && r.party && !t.includes(esc(r.party))) t=t.replace('</b>',`</b> · ${esc(r.party)}`); return t; })();
+    hit.addEventListener('mousemove',ev=>showTip(tipHtml,ev)); hit.addEventListener('mouseleave',hideTip); });
 }
 function legend(el, items){ el.innerHTML = items.map(([n,c,mk])=>`<span><i style="background:${c}"></i>${mk!=null? mkLink(MK[mk]) : esc(n)}</span>`).join(''); }
 
