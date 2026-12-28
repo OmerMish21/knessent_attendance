@@ -61,10 +61,23 @@ body[data-mode="overview"] .deeponly{display:none!important}
 .deepintro{background:var(--accent);color:#fff;font-size:14.5px;padding:10px 0}.deepintro b{font-size:16px}.deepintro .link{color:#fff}.deepintro .ndnote,.deepintro .ndnote span{color:#fff;opacity:.92}.deepintro .mklink{color:#fff;border-bottom-color:rgba(255,255,255,.6)}.deepintro .ndnote{margin-top:6px}
 .deepintro .link,.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0 6px;text-decoration:underline}
 #tab-overview{display:grid;gap:18px}#tab-overview[hidden]{display:none}
-.ovhead{margin-top:22px}
+.ovhead{margin-top:22px}.ovtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ovhead h2{font-size:clamp(30px,4.4vw,48px);margin:6px 0 4px;line-height:1.1;letter-spacing:-.5px}.ovlede{margin:0 0 16px;color:var(--ink2);font-size:17px}.ovhead .kicker{color:var(--accent);font-weight:700;font-size:15px}
+.ovupd{color:var(--ink2);font-size:13px}.ovupd:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:7px}
+.ovseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:640px}.ovseg button{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:12px;padding:11px 8px;cursor:pointer}.ovseg button:hover{border-color:var(--accent)}.ovseg button[aria-pressed="true"]{background:var(--chip);border-color:var(--accent);color:var(--accent)}
+.ovrrow{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin-top:10px;font-size:14px;color:var(--ink2)}.ovrrow .link{display:inline-flex;gap:6px;align-items:center;font-weight:700;text-decoration:none;font-size:15px}
+.ovcustom[hidden]{display:none}.ovcustom{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.ovcustom label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}.ovcustom input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}
+.ovcard .big{display:flex;align-items:baseline;gap:12px}.ovcard .big em{margin-inline-start:auto;font-style:normal;font-size:20px;color:var(--ink2);font-weight:600}
+.caveat{margin:-6px 4px 0;color:var(--ink2);font-size:13px;display:flex;gap:8px;align-items:center}.caveat .ic{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:700;font-style:normal}
+.ovfind{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.ovfind label{font-weight:700}.ovfind input{font:inherit;font-size:15px;flex:1;min-width:180px;max-width:360px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg,var(--surface));color:var(--ink)}.ovfindres{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%}.ovfindres:empty{display:none}.ovfindres .fr{display:flex;align-items:center;gap:6px;font-size:14px}.ovfindres .fr small{color:var(--ink2)}
+.ptbl{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(90px,1fr) 64px minmax(200px,2fr);gap:0 14px;align-items:center;font-size:14px}.ptbl>div{padding:7px 0;border-bottom:1px solid var(--border)}.ptbl .ph{font-size:12px;color:var(--ink2);padding-top:0}.ptbl .pn{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ptbl .rate{display:flex;align-items:center;gap:8px}.ptbl .rate .trk{flex:1;height:8px;border-radius:4px;background:var(--grid);overflow:hidden}.ptbl .rate .fil{display:block;height:100%;border-radius:4px}.ptbl .rate b{min-width:36px;text-align:end}.ptbl .hrs{font-weight:700;text-align:center}
+.ptbl .span{position:relative;height:26px;margin:0 44px}.ptbl .span .ax{position:absolute;inset:12px 0 auto;height:2px;background:var(--grid)}.ptbl .span .bar{position:absolute;top:8px;height:10px;border-radius:5px}.ptbl .span small{position:absolute;top:5px;font-size:11.5px;line-height:16px;color:var(--ink2);width:38px}.ptbl .span small.s{text-align:left}.ptbl .span small.e{text-align:right}.ptbl .span .tk{position:absolute;top:2px;bottom:2px;width:1px;background:var(--grid)}
+@media(max-width:700px){.ptbl{grid-template-columns:minmax(100px,1fr) minmax(80px,1fr) 46px}.ptbl .span,.ptbl .ph.sp{display:none}.ptbl .pn img{display:none}.side{grid-template-columns:1fr 1fr;gap:12px}.side .st{display:block;border:0;padding:0}.side .st b{font-size:34px}.psort{flex-wrap:wrap}}
+.psort{display:inline-flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px}.psort button{font:inherit;font-size:13px;border:0;background:none;color:var(--ink2);padding:5px 10px;border-radius:8px;cursor:pointer}.psort button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ovabout{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 16px}.ovabout summary{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none}.ovabout summary::-webkit-details-marker{display:none}.ovabout summary:after{content:"‹";margin-inline-start:auto;font-size:22px;color:var(--ink2);transition:transform .2s}.ovabout[open] summary:after{transform:rotate(-90deg)}.ovabout .dbic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--chip);color:var(--accent)}.ovabout summary small{display:block;color:var(--ink2);font-size:13px}.ovabout ul{margin:12px 0 4px;padding-inline-start:20px;color:var(--ink2);font-size:14px;line-height:1.8}
 .pc .t small.dd{display:block;font-size:13px;font-weight:500;color:var(--ink2);text-align:center}
 .dotleg .legbtn{cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--border)}.dotleg .legbtn:hover{background:var(--chip);color:var(--ink)}
-.ovrange{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ovrange .pre{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.ovrange .pre[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}.ovrange label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}.ovrange input{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}.ovlede{margin:0 0 8px;color:var(--ink2);font-size:17px}.ovhead .kicker{color:var(--accent);font-weight:700;font-size:14px}.ovhead h2{font-size:clamp(30px,4.4vw,48px);margin:2px 0 4px;line-height:1.1;letter-spacing:-.5px}.ovupd{color:var(--ink2);font-size:13px}.ovupd:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:7px}
 .ovgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}@media(max-width:820px){.ovgrid{grid-template-columns:1fr}}
 .ovcard h3{margin:0 0 4px;font-size:17px}.ovcard .big b{font-size:clamp(54px,8vw,84px);font-weight:800;color:var(--hl);line-height:1}.ovcard .big span{font-size:24px;color:var(--ink2);margin-inline-start:10px;font-weight:700}
 .dots{display:grid;grid-template-columns:repeat(24,1fr);gap:6px;max-width:560px;margin-top:14px}.dots i{aspect-ratio:1;border-radius:50%;background:var(--grid);cursor:pointer}.dots i.in{background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.7)}.dots i.out{background:#166534}.dots i:hover{outline:2px solid var(--ink)}
@@ -241,7 +254,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
         <button role="tab" data-mode="overview"><b>תמונת מצב</b></button>
         <button role="tab" data-mode="deep"><b>חקירת עומק</b></button>
       </div></div>
-    <div class="status" id="status"></div>
+    <div class="status deeponly" id="status"></div>
     <nav class="tabs deeponly" role="tablist" id="tabs">
       <span class="tabsep" aria-hidden="true">חקירת עומק ›</span>
       <button role="tab" data-tab="patterns">מתי מגיעים ויוצאים</button>
@@ -260,19 +273,27 @@ table.cmp tr.facts-row td{background:var(--chip)}
   <main>
     <!-- ===== overview (general public) ===== -->
     <div class="tab" id="tab-overview">
-      <div class="ovhead"><div class="kicker" id="ovKicker"></div><h2 id="ovTitle"></h2><p class="ovlede">נתוני נוכחות בבניין הכנסת ופעילות פרלמנטרית, במקום אחד.</p><div class="ovupd" id="ovUpd"></div><div class="ovrange" id="ovRange"></div></div>
+      <div class="ovhead">
+        <div class="ovtop"><span class="kicker" id="ovKicker"></span><span class="ovupd" id="ovUpd"></span></div>
+        <h2 id="ovTitle"></h2>
+        <p class="ovlede">מי מחברי הכנסת בבניין, מתי הם מגיעים ומה הם עושים.</p>
+        <div id="ovRange"></div>
+      </div>
       <section class="ovcard"><div class="ovgrid">
-        <div><h3 id="ovQ"></h3><div class="big"><b id="ovCame"></b><span id="ovOf"></span></div><div class="dots" id="ovDots"></div><div class="dotleg" id="ovLeg"></div></div>
+        <div><h3 id="ovQ"></h3><div class="big"><b id="ovCame"></b><span id="ovOf"></span><em id="ovPct"></em></div><div class="dots" id="ovDots"></div><div class="dotleg" id="ovLeg"></div></div>
         <div class="side" id="ovSide"></div>
       </div></section>
-      <p class="caveat">חשוב לדעת: נוכחות בבניין היא לא נוכחות במליאה, ואינה מדד לאיכות העבודה. המקור: מערכת הנוכחות באתר הכנסת.</p>
+      <p class="caveat"><span class="ic" aria-hidden="true">i</span>נוכחות בבניין היא לא נוכחות במליאה, ואינה מדד לאיכות העבודה.</p>
+      <div class="ovfind"><label for="ovFind">חפשו חבר/ת כנסת</label><input type="search" id="ovFind" placeholder="שם, למשל: לפיד" autocomplete="off"><div class="ovfindres" id="ovFindRes"></div></div>
       <div class="ovtrio" id="ovTrio"></div>
-      <section><header><div><h2>כמה מכל מפלגה הגיעו</h2><p class="sub" id="ovPartySub"></p></div></header><div class="partyrate" id="partyRate"></div></section>
+      <section><header><div><h2>המפלגות</h2><p class="sub" id="ovPartySub"></p></div><div class="controls"><div class="psort" id="ovPartySort"><button type="button" data-k="r" aria-pressed="true">אחוז הגעה</button><button type="button" data-k="h">שעות</button><button type="button" data-k="a">שעת הגעה</button><button type="button" data-k="d">שעת יציאה</button></div></div></header><div id="partyTbl"></div></section>
       <section><header><div><h2>מי נמצא הכי הרבה שעות בבניין?</h2><p class="sub" id="ovRangeSub"></p></div></header><div class="chart" id="ovTop"></div></section>
-      <section><header><div><h2>ציון נוכחות ופעילות</h2><p class="sub">שקלול של שעות בבניין (60%) ופעולות פרלמנטריות: הצבעות, שאילתות והצעות חוק (40%). 0 עד 100, ביחס לשאר חברי הכנסת. <span id="ovScoreRange"></span></p></div></header>
-        <div class="two"><div><h3>הציון הגבוה ביותר</h3><div class="chart" id="ovBest"></div></div><div><h3>הציון הנמוך ביותר <small style="font-weight:400">(בלי שרים וסגני שרים, שעובדים בעיקר מהמשרדים)</small></h3><div class="chart" id="ovWorst"></div></div></div></section>
-      <section><header><div><h2>מי מגיע מוקדם ומי נשאר עד מאוחר</h2><p class="sub">בדרך כלל: חציון שעת ההגעה והיציאה בימי כנס.</p></div></header>
+      <section><header><div><h2>ציון נוכחות ופעילות</h2><p class="sub">60% שעות בבניין, 40% פעולות: הצבעות, שאילתות והצעות חוק. 0 עד 100.</p></div></header>
+        <div class="two"><div><h3>הציון הגבוה ביותר</h3><div class="chart" id="ovBest"></div></div><div><h3>הציון הנמוך ביותר <small style="font-weight:400">(בלי שרים וסגני שרים)</small></h3><div class="chart" id="ovWorst"></div></div></div></section>
+      <section><header><div><h2>מי מגיע מוקדם ומי נשאר עד מאוחר</h2><p class="sub">שעת ההגעה והיציאה הרגילה של כל ח״כ (חציון).</p></div></header>
         <div class="two"><div><h3>מגיעים הכי מוקדם</h3><div class="chart" id="ovEarly"></div></div><div><h3>יוצאים הכי מאוחר</h3><div class="chart" id="ovLate"></div></div></div></section>
+      <details class="ovabout"><summary><span class="dbic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-13M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/></svg></span><span><b>על הנתונים</b><small id="ovAboutSub"></small></span></summary>
+        <ul id="ovAbout"></ul></details>
       <div class="todeep"><button type="button" data-mode="deep">לכל הנתונים: חקירת עומק ←</button></div>
     </div>
     <!-- ===== anomalies + ties ===== -->
@@ -494,12 +515,14 @@ async function loadData(){
   for (const u of ['data.json','../dist/data.json']){ try { const r = await fetch(u); if (r.ok) return r.json(); } catch(e){} }
   throw new Error('data.json not found');
 }
+// before 17:00 the current day is not over: a departure then may be a break, so the day's departures are not counted yet
+const DAY_DONE=17*60;
 function applyWindow(){
   const w0=F.h0*60, w1=F.h1*60, LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16)); hourMin = new Float32Array(N*DAYS*24); ARR = new Map(); IV = new Map();
   const P = ALL.presence;
   for (let k=0;k<P.length;k+=4){ const mk=P[k], d=P[k+1], s=Math.max(P[k+2],w0), e=Math.min(P[k+3],w1), base=(mk*DAYS+d)*24; if (e<=s) continue;
     for (let h=Math.floor(s/60); h*60<e && h<24; h++){ const a=Math.max(s,h*60), b=Math.min(e,h*60+60); if(b>a) hourMin[base+h]+=b-a; }
-    const key=mk*DAYS+d, g=GAPS.get(d)||[], cs=g.some(([a,b])=>Math.abs(s-b)<=10), ce=g.some(([a,b])=>Math.abs(e-a)<=10) || (d===LPD && e>=LPM), v=ARR.get(key);
+    const key=mk*DAYS+d, g=GAPS.get(d)||[], cs=g.some(([a,b])=>Math.abs(s-b)<=10) || P[k+2]<w0, ce=g.some(([a,b])=>Math.abs(e-a)<=10) || (d===LPD && (e>=LPM || LPM<DAY_DONE)) || e>=w1, v=ARR.get(key);   // a stay that runs past midnight (or past the hour window) is not a departure
     // an interval that starts at 00:00 is a stay carried over from the night before, not an arrival
     if (P[k+2]>0){ if(!v) ARR.set(key,[s,e,cs,ce]); else { if(s<v[0]){v[0]=s; v[2]=cs;} if(e>v[1]){v[1]=e; v[3]=ce;} } }
     (IV.get(key)||IV.set(key,[]).get(key)).push([s,e]); }
@@ -805,17 +828,22 @@ function ovStats(d0,d1){ const keepF={...F}, keepS=S;
   Object.assign(F,{cat:{is_current_mk:new Set(['כן'])},num:{},mks:new Set(),d0,d1,h0:0,h1:24});
   const r=compute(); Object.assign(F,keepF); S=keepS; return r; }
 function sittingDays(d0,d1){ const out=[]; for(let d=d0;d<=d1;d++){ let t=0; for(let i=0;i<N&&!t;i++){ const b=(i*DAYS+d)*24; for(let h=0;h<24;h++) t+=hourMin[b+h]; } if(t) out.push(d); } return out; }
+const CAL_IC='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+let OV_CUSTOM=false;
 function ovControls(){
-  const hd=headlineDay(), LPD=dayOf(ALL.last_poll.slice(0,10)), sit=sittingDays(PRES_D0,hd);
-  const prevSit=sit.filter(d=>d<hd).pop();
-  const pres=[['day', hd===dayOf(iso(new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jerusalem'}))))?'היום':'יום אחרון', hd,hd],
-    ['w1','שבוע אחרון',Math.max(PRES_D0,hd-6),hd]];
-  const seen=new Set(); for (let i=0;i<pres.length;){ const k=pres[i][2]+'-'+pres[i][3]; if(seen.has(k)) pres.splice(i,1); else { seen.add(k); i++; } }
+  const hd=headlineDay(), LPD=dayOf(ALL.last_poll.slice(0,10)), sit=sittingDays(PRES_D0,hd), prevSit=sit.filter(d=>d<hd).pop();
+  const todayIdx=dayOf(iso(new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jerusalem'}))));
+  const pres=[[hd===todayIdx?'היום':'יום אחרון',hd,hd]];
+  if (prevSit!=null) pres.push([prevSit===todayIdx-1 || hd!==todayIdx? (prevSit===hd-1?'אתמול':'יום כנס קודם') : 'יום כנס קודם',prevSit,prevSit]);
+  pres.push(['שבוע',Math.max(PRES_D0,hd-6),hd],['שבועיים',Math.max(PRES_D0,hd-13),hd]);
+  const hit=pres.find(([,a,b])=>OV.d0===a&&OV.d1===b), dd=d=>dmy(dayDate[d]);
   const el=$('ovRange');
-  el.innerHTML=pres.map(([k,l,a,b])=>`<button type="button" class="pre" data-a="${a}" data-b="${b}" aria-pressed="${OV.d0===a&&OV.d1===b}">${l}</button>`).join('')+
-    `<label>מ־<input type="date" id="ovD0" value="${iso(dayDate[OV.d0])}" min="${iso(dayDate[PRES_D0])}" max="${iso(dayDate[LPD])}"></label><label>עד <input type="date" id="ovD1" value="${iso(dayDate[OV.d1])}" min="${iso(dayDate[PRES_D0])}" max="${iso(dayDate[LPD])}"></label>`;
-  el.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>{ OV={d0:+b.dataset.a,d1:+b.dataset.b}; renderOverview(); }));
-  ['ovD0','ovD1'].forEach(id=>$(id).addEventListener('change',e=>{ const v=Math.max(PRES_D0,Math.min(LPD,dayOf(e.target.value))); if(isNaN(v)) return; OV[id==='ovD0'?'d0':'d1']=v; if(OV.d0>OV.d1) [OV.d0,OV.d1]=[OV.d1,OV.d0]; renderOverview(); }));
+  el.innerHTML=`<div class="ovseg" role="group" aria-label="טווח">${pres.map(([l,a,b])=>`<button type="button" data-a="${a}" data-b="${b}" aria-pressed="${!OV_CUSTOM&&OV.d0===a&&OV.d1===b}">${l}</button>`).join('')}</div>
+    <div class="ovrrow"><span>${OV.d0===OV.d1? dd(OV.d0) : dd(OV.d0)+' – '+dd(OV.d1)}</span><button type="button" class="link" id="ovCustomBtn" aria-expanded="${OV_CUSTOM||!hit}">${CAL_IC}טווח מותאם</button></div>
+    <div class="ovcustom" ${OV_CUSTOM||!hit?'':'hidden'}><label>מ־<input type="date" id="ovD0" value="${iso(dayDate[OV.d0])}" min="${iso(dayDate[PRES_D0])}" max="${iso(dayDate[LPD])}"></label><label>עד <input type="date" id="ovD1" value="${iso(dayDate[OV.d1])}" min="${iso(dayDate[PRES_D0])}" max="${iso(dayDate[LPD])}"></label></div>`;
+  el.querySelectorAll('.ovseg button').forEach(b=>b.addEventListener('click',()=>{ OV_CUSTOM=false; OV={d0:+b.dataset.a,d1:+b.dataset.b}; renderOverview(); }));
+  $('ovCustomBtn').onclick=()=>{ OV_CUSTOM=!OV_CUSTOM; ovControls(); if(OV_CUSTOM) $('ovD0').focus(); };
+  ['ovD0','ovD1'].forEach(id=>$(id).addEventListener('change',e=>{ const v=Math.max(PRES_D0,Math.min(LPD,dayOf(e.target.value))); if(isNaN(v)) return; OV_CUSTOM=true; OV[id==='ovD0'?'d0':'d1']=v; if(OV.d0>OV.d1) [OV.d0,OV.d1]=[OV.d1,OV.d0]; renderOverview(); }));
 }
 function renderOverview(){
   if (!OV){ const hd=headlineDay(); OV={d0:hd,d1:hd}; }
@@ -827,11 +855,11 @@ function renderOverview(){
   const came=rows.filter(r=>r.min>0), nowIn=came.filter(r=>r.now), out=came.filter(r=>!r.now), none=rows.filter(r=>!r.min);
   const today = Fd.live && d===dayOf(iso(new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jerusalem'}))));
   const dayLong = `יום ${['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][dayWd[d]]}, ${dayDate[d].getDate()} ב${['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'][dayDate[d].getMonth()]}`;
-  $('ovKicker').textContent='תמונת מצב · '+dayLong;
+  $('ovKicker').textContent=dayLong;
   $('ovTitle').textContent= today? 'מה קורה בכנסת היום?' : `מה קרה בכנסת ב${dayLong.split(',')[0]}?`;
-  $('ovUpd').textContent = Fd.live? `נכון לדגימה האחרונה מאתר הכנסת, ${hhmm(Fd.LPM)}` : 'נתוני היום המלא';
-  $('ovQ').textContent = today? 'כמה חברי כנסת הגיעו לבניין היום?' : 'כמה חברי כנסת הגיעו לבניין?';
-  $('ovCame').textContent=fmt0(came.length); $('ovOf').textContent=`מתוך ${rows.length}`;
+  $('ovUpd').textContent = Fd.live? `עדכון ${hhmm(Fd.LPM)}` : 'יום מלא';
+  $('ovQ').textContent = today? 'חברי כנסת שהגיעו לבניין היום' : 'חברי כנסת שהגיעו לבניין';
+  $('ovCame').textContent=fmt0(came.length); $('ovOf').textContent=`מתוך ${rows.length}`; $('ovPct').textContent=rows.length? fmt0(100*came.length/rows.length)+'%' : '';
   const order=[...nowIn.sort((a,b)=>a.arr-b.arr),...out.sort((a,b)=>a.arr-b.arr),...none];
   const st=r=> r.now? 'בבניין עכשיו' : r.min? `היה/ייתה בבניין ${hhmm(r.arr)}–${hhmm(r.dep)}` : 'לא נרשמה הגעה';
   $('ovDots').innerHTML=order.map(r=>`<i class="${r.now?'in':r.min?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${esc(st(r))}"></i>`).join('');
@@ -841,16 +869,13 @@ function renderOverview(){
   const avgH=came.length? came.reduce((a,r)=>a+r.min,0)/came.length/60 : 0;
   $('ovSide').innerHTML = (Fd.live? `<div class="st"><b>${nowIn.length}</b><div>בבניין עכשיו<small>מתוך ${came.length} שהגיעו</small></div></div>`:'') +
     `<div class="st"><b>${fmt(avgH)}</b><div>שעות בממוצע<small>לח״כ שהגיע${today?' היום':''}</small></div></div>`;
-  const first=came.filter(r=>r.arr!=null).sort((a,b)=>a.arr-b.arr)[0], last=out.sort((a,b)=>b.dep-a.dep)[0], most=came.slice().sort((a,b)=>b.min-a.min)[0];
+  const first=came.filter(r=>r.arr!=null).sort((a,b)=>a.arr-b.arr)[0], last=out.filter(r=>r.dep<1440).sort((a,b)=>b.dep-a.dep)[0], most=came.slice().sort((a,b)=>b.min-a.min)[0];
   const pc=(k,r,t)=> r? `<div class="pc">${mkPhoto(r.m,'md')}<div><div class="k">${k}</div><div class="n">${mkLink(r.m,'',false)}</div><div class="k">${esc(r.m.party)}</div></div><div class="t" style="margin-inline-start:auto">${t}</div></div>` : `<div class="pc"><div><div class="k">${k}</div><div class="n">–</div></div></div>`;
   $('ovTrio').innerHTML = pc('הגיע/ה ראשון/ה',first,first?hhmm(first.arr):'') +
-    (Fd.live && nowIn.length? pc('יצא/ה אחרון/ה עד עכשיו',last,last?hhmm(last.dep):'') : pc('יצא/ה אחרון/ה',last,last?hhmm(last.dep):'')) +
+    (Fd.live && Fd.LPM<DAY_DONE? `<div class="pc"><div><div class="k">יצא/ה אחרון/ה</div><div class="n">יוצג אחרי 17:00</div><div class="k">היום עוד לא נגמר</div></div></div>` : pc(Fd.live && nowIn.length?'יצא/ה אחרון/ה עד עכשיו':'יצא/ה אחרון/ה',last,last?hhmm(last.dep):'')) +
     pc('הכי הרבה זמן בבניין',most,most?fmt(most.min/60)+' ש׳':'');
-  const parties=SEG_ORDER.party.filter(p=>rows.some(r=>r.m.party===p)).map(p=>{ const all=rows.filter(r=>r.m.party===p), c=all.filter(r=>r.min>0).length; return {p,c,n:all.length,r:c/all.length}; }).sort((a,b)=>b.r-a.r||b.n-a.n);
-  $('ovPartySub').textContent = `אחוז מחברי הכנסת של כל מפלגה שהגיעו לבניין ב${dayLong.split(',')[0]}.`;
-  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${o.c} מתוך ${o.n}">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${partyColor(o.p)}"></span></span><small>${o.c}/${o.n}</small></div>`).join('');
-  // period insights use the whole collection period of current MKs (not the deep-dive filters)
-  ovPeriod(ovStats(PRES_D0, dayOf(ALL.last_poll.slice(0,10))));
+  const prate=new Map(SEG_ORDER.party.map(p=>{ const all=rows.filter(r=>r.m.party===p), c=all.filter(r=>r.min>0); return [p,{n:all.length, c:c.length, a:median(c.filter(r=>r.arr!=null).map(r=>r.arr)), d:median(c.map(r=>r.dep)), live:Fd.live}]; }));
+  ovPeriod(ovStats(d,d), prate, `ב${dayLong.split(',')[0]}`);
 }
 // click a legend category under the dots: small window listing those MKs, grouped by party
 function ovLegBind(groups, note){
@@ -876,18 +901,18 @@ function renderOverviewRange(){
   for (const d of sit){ const Fd=dayFacts(d); let c=0; const byParty={};
     for (const [i,o] of Fd.by){ const a=acc.get(i); if(!a||!o.min) continue; c++; a.days++; a.min+=o.min;
       if (o.arr!=null && o.arr>=300 && (a.arr==null||o.arr<a.arr)){ a.arr=o.arr; a.arrD=d; }
-      if (!(Fd.live&&o.now) && o.dep<1440 && o.dep>a.dep){ a.dep=o.dep; a.depD=d; }
+      if (!(Fd.live&&(o.now||Fd.LPM<DAY_DONE)) && o.dep<1440 && o.dep>a.dep){ a.dep=o.dep; a.depD=d; }
       byParty[a.m.party]=(byParty[a.m.party]||0)+1; }
     for (const [i,n] of Fd.act){ const a=acc.get(i); if(a) a.n+=n; }
     perDay.push({d,c,byParty}); }
   const rows=[...acc.values()], nS=sit.length||1, came=rows.filter(r=>r.days>0), none=rows.filter(r=>!r.days);
   const rngTxt=`${dmy(dayDate[d0])}–${dmy(dayDate[d1])}`;
-  $('ovKicker').textContent=`תמונת מצב · ${rngTxt} · ${sit.length} ימי כנס`;
-  $('ovTitle').textContent='מה קרה בכנסת בתקופה הזו?';
-  $('ovUpd').textContent = live? `נכון לדגימה האחרונה מאתר הכנסת, ${hhmm((+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16)))}` : 'נתוני התקופה המלאה';
-  $('ovQ').textContent='כמה חברי כנסת הגיעו בממוצע ביום כנס?';
+  $('ovKicker').textContent=`${rngTxt} · ${sit.length} ימי כנס`;
+  $('ovTitle').textContent= OV.d1-OV.d0<=7? 'מה קרה בכנסת השבוע?' : 'מה קרה בכנסת בתקופה הזו?';
+  $('ovUpd').textContent = live? `עדכון ${hhmm((+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16)))}` : 'תקופה מלאה';
+  $('ovQ').textContent='חברי כנסת שהגיעו, בממוצע ליום כנס';
   const avgCame=perDay.reduce((a,x)=>a+x.c,0)/nS;
-  $('ovCame').textContent=fmt0(avgCame); $('ovOf').textContent=`מתוך ${rows.length}`;
+  $('ovCame').textContent=fmt0(avgCame); $('ovOf').textContent=`מתוך ${rows.length}`; $('ovPct').textContent=rows.length? fmt0(100*avgCame/rows.length)+'%' : '';
   const sh=r=>r.days/nS, order=rows.slice().sort((a,b)=>sh(b)-sh(a)||b.min-a.min);
   $('ovDots').innerHTML=order.map(r=>`<i class="${sh(r)>=.5?'in':r.days?'out':''}" data-mk-link="${r.m.i}" data-tip="${esc(r.m.mk_name)} · ${esc(r.m.party)}<br>${r.days? `הגיע/ה ב-${r.days} מתוך ${sit.length} ימי כנס · ${fmt(r.min/60)} שעות`:'לא נרשמה הגעה'}"></i>`).join('');
   $('ovDots').querySelectorAll('i').forEach(el=>{ el.addEventListener('mousemove',ev=>showTip(el.dataset.tip,ev)); el.addEventListener('mouseleave',hideTip); });
@@ -901,18 +926,48 @@ function renderOverviewRange(){
   const first=came.filter(r=>r.arr!=null).sort((a,b)=>a.arr-b.arr)[0], last=came.filter(r=>r.depD!=null).sort((a,b)=>b.dep-a.dep)[0], most=came.slice().sort((a,b)=>b.min-a.min)[0];
   const pc=(k,r,t)=> r? `<div class="pc">${mkPhoto(r.m,'md')}<div><div class="k">${k}</div><div class="n">${mkLink(r.m,'',false)}</div><div class="k">${esc(r.m.party)}</div></div><div class="t" style="margin-inline-start:auto">${t}</div></div>` : `<div class="pc"><div><div class="k">${k}</div><div class="n">–</div></div></div>`;
   $('ovTrio').innerHTML = pc('ההגעה המוקדמת ביותר',first,first?`${hhmm(first.arr)}<small class="dd">ב-${dd(first.arrD)}</small>`:'') + pc('היציאה המאוחרת ביותר',last,last?`${hhmm(last.dep)}<small class="dd">ב-${dd(last.depD)}</small>`:'') + pc('הכי הרבה שעות בתקופה',most,most?fmt(most.min/60)+' ש׳':'');
-  const parties=SEG_ORDER.party.filter(p=>rows.some(r=>r.m.party===p)).map(p=>{ const n=rows.filter(r=>r.m.party===p).length, c=perDay.reduce((a,x)=>a+(x.byParty[p]||0),0)/nS; return {p,c,n,r:c/n}; }).sort((a,b)=>b.r-a.r||b.n-a.n);
-  $('ovPartySub').textContent=`ממוצע יומי: אחוז מחברי הכנסת של כל מפלגה שהגיעו לבניין, ${rngTxt}.`;
-  $('partyRate').innerHTML = parties.map(o=>`<div class="pr" title="${esc(o.p)}: ${fmt(o.c)} מתוך ${o.n} ביום כנס, בממוצע">${badge(o.p,18)}<span class="pn">${esc(o.p)}</span><b>${fmt0(100*o.r)}%</b><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${partyColor(o.p)}"></span></span><small>${fmt(o.c)}/${o.n}</small></div>`).join('');
-  ovPeriod(ovStats(d0,d1));
+  const prate=new Map(SEG_ORDER.party.map(p=>[p,{n:rows.filter(r=>r.m.party===p).length, c:perDay.reduce((a,x)=>a+(x.byParty[p]||0),0)/nS}]));
+  ovPeriod(ovStats(d0,d1), prate, `בממוצע ליום כנס, ${rngTxt}`);
 }
-function ovPeriod(OS){
-  const rng=`מ־${dmy(dayDate[OS.d0])} עד ${dmy(dayDate[OS.d1])}, ${OS.sitting.length} ימי כנס`;
-  $('ovRangeSub').textContent='ממוצע שעות ביום כנס · '+rng;
+let OV_PSORT='r';
+let OS_ONE=false;
+function ovParties(stc, prate, when){
+  const list=SEG_ORDER.party.map(p=>{ const pr=prate.get(p); if(!pr||!pr.n) return null; const ms=stc.filter(s=>s.m.party===p);
+    const on=ms.filter(s=>s.hours>0);
+    return {p, n:pr.n, c:pr.c, r:pr.c/pr.n, h: on.length? on.reduce((a,s)=>a+s.hours/Math.max(1,s.daysPresent),0)/on.length : null,
+      a: 'a' in pr? pr.a : median(ms.filter(s=>s.arr!=null).map(s=>s.arr)), d: 'd' in pr? pr.d : median(ms.filter(s=>s.dep!=null).map(s=>s.dep))}; }).filter(Boolean);
+  const live=[...prate.values()].some(x=>x.live);
+  const key={r:o=>-o.r, h:o=>o.h==null?1e9:-o.h, a:o=>o.a==null?1e9:o.a, d:o=>o.d==null?1e9:o.d}[OV_PSORT];
+  list.sort((x,y)=>key(x)-key(y)||y.n-x.n);
+  const A=Math.min(6*60, ...list.filter(o=>o.a!=null).map(o=>Math.floor(o.a/60)*60)), B=Math.max(20*60, ...list.filter(o=>o.d!=null).map(o=>Math.ceil(o.d/60)*60)), X=v=>100*(v-A)/(B-A);
+  $('ovPartySub').textContent=`כמה מחברי הכנסת של כל מפלגה הגיעו ${when}, כמה שעות נשארו ומתי הם בדרך כלל בבניין.`;
+  $('partyTbl').innerHTML=`<div class="ptbl"><div class="ph">מפלגה</div><div class="ph">הגיעו</div><div class="ph" style="text-align:center" title="ממוצע שעות בבניין ביום שהגיעו">שעות ביום</div><div class="ph sp">${live? 'הגעה ← עד עכשיו (חציון)' : OS_ONE? 'הגעה ← יציאה (חציון)' : 'יום רגיל: הגעה ← יציאה (חציון)'}</div>`+
+    list.map(o=>{ const col=partyColor(o.p), fr=Number.isInteger(o.c)? o.c : fmt(o.c);
+      const sp = o.a!=null&&o.d!=null&&o.d>o.a? `<span class="ax"></span><span class="bar" style="right:${X(o.a)}%;width:${X(o.d)-X(o.a)}%;background:${col}"></span><small class="s" style="right:calc(${X(o.a)}% - 42px)">${hhmm(o.a)}</small><small class="e" style="right:calc(${X(o.d)}% + 4px)">${hhmm(o.d)}</small>` : '<span class="ax"></span>'; const tks=[];
+      return `<div class="pn">${badge(o.p,20)}<span>${esc(o.p)}</span></div><div class="rate" title="${fr} מתוך ${o.n}"><span class="trk"><span class="fil" style="width:${100*o.r}%;background:${col}"></span></span><b>${fmt0(100*o.r)}%</b></div><div class="hrs">${o.h==null?'–':fmt(o.h)}</div><div class="span" title="${o.a!=null?'הגעה '+hhmm(o.a):''}${o.d!=null?' · יציאה '+hhmm(o.d):''}">${sp}</div>`; }).join('')+'</div>';
+  $('ovPartySort').querySelectorAll('button').forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.k===OV_PSORT); b.onclick=()=>{ OV_PSORT=b.dataset.k; ovParties(stc,prate,when); }; });
+}
+function ovAbout(){
+  const LP=fmtTime(ALL.last_poll);
+  $('ovAboutSub').textContent=`${fmt0(ALL.polls)} דגימות · כל 5 דקות · עודכן ${LP}`;
+  $('ovAbout').innerHTML=[
+    `נוכחות: מערכת הנוכחות באתר הכנסת, נדגמת כל 5 דקות מ-${fmtTime(ALL.first_poll)}. נוכחות בבניין, לא במליאה.`,
+    `פעולות: הצבעות במליאה, שאילתות והצעות חוק ממאגר הנתונים של הכנסת, עד ${fmtTime(ALL.actions_until)}.`,
+    'ציון נוכחות ופעילות: 60% שעות בבניין ו-40% פעולות, ביחס לשאר חברי הכנסת (0 עד 100). שרים וסגני שרים לא מופיעים ברשימת הנמוכים, כי הם עובדים בעיקר מהמשרדים.',
+    'ימי כנס: ימים שבהם נרשמה נוכחות. נוכחות רציפה לאורך כל הלילה נחשבת ליציאה שלא נרשמה, ולא נספרת.',
+    'ח״כים שלא נרשמה להם נוכחות בכלל בטווח לא נכללים בממוצעים.'].map(t=>`<li>${esc(t)}</li>`).join('');
+}
+function ovFind(){ const inp=$('ovFind'); if (inp.dataset.bound) return; inp.dataset.bound=1;
+  const cur=MK.filter(m=>m.is_current_mk!=='לא'), norm=t=>t.replace(/[\u0591-\u05C7"'״׳\-]/g,'').trim();
+  inp.addEventListener('input',()=>{ const q=norm(inp.value); const res=q.length<2? [] : cur.filter(m=>norm(m.mk_name).includes(q)).slice(0,8);
+    $('ovFindRes').innerHTML = q.length<2? '' : res.length? res.map(m=>`<span class="fr">${mkLink(m)}<small>${esc(m.party)}</small></span>`).join('') : '<small style="color:var(--ink2)">לא נמצא</small>'; }); }
+function ovPeriod(OS, prate, when){
+  const rng=`${dmy(dayDate[OS.d0])}${OS.d0!==OS.d1?' – '+dmy(dayDate[OS.d1]):''}`;
+  $('ovRangeSub').textContent=(OS.d0===OS.d1?'שעות בבניין · ':'ממוצע שעות ליום כנס · ')+rng;
   const stc=OS.stats.filter(s=>s.m.is_current_mk!=='לא');
+  OS_ONE=OS.d0===OS.d1; ovParties(stc, prate, when); ovAbout(); ovFind();
   const top=stc.filter(s=>s.hours>0).sort((a,b)=>b.avgDaily-a.avgDaily).slice(0,5);
   barH($('ovTop'), top.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s.avgDaily, color:partyColor(s.m.party), party:s.m.party})), {logo:true, rh:34, lw:150, fmtV:v=>fmt(v)+' ש׳'});
-  $('ovScoreRange').textContent=rng+'.';
   const sc=stc.filter(s=>s.index!=null).sort((a,b)=>b.index-a.index);
   const scRow=s=>({label:s.m.mk_name, mk:s.m.i, value:s.index, color:partyColor(s.m.party), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>ציון ${fmt0(s.index)} · ${fmt(s.avgDaily)} שעות ליום כנס · ${fmt0(s.nAct)} פעולות</div>`});
   barH($('ovBest'), sc.slice(0,5).map(scRow), {logo:true, rh:34, lw:130, max:100, fmtV:fmt0});
@@ -922,7 +977,9 @@ function ovPeriod(OS){
     barH(el, rows.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[k]/60, color:partyColor(s.m.party), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>${k==='arr'?'מגיע/ה':'יוצא/ת'} בדרך כלל ב-${hhmm(s[k])} (חציון, ${s.daysPresent} ימים)</div>`})),
       Object.assign({lw:130, rh:34, logo:true, dot:true, fmtV:v=>hhmm(v*60), fmtX:v=>String(v).padStart(2,'0')+':00'}, clockDomain(rows.map(s=>s[k]/60)))); };
   tb($('ovEarly'), withA.sort((a,b)=>a.arr-b.arr).slice(0,5), 'arr');
-  tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
+  const LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16));
+  if (OS.d0===LPD && OS.d1===LPD && LPM<DAY_DONE) $('ovLate').innerHTML='<div class="empty">היום עוד לא נגמר. היציאות של היום יוצגו אחרי 17:00.</div>';
+  else tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
 }
 function renderHeader(){
   if ($('ndNote')) { $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
