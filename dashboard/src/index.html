@@ -104,6 +104,12 @@ body[data-mode="overview"] .deeponly{display:none!important}
 .dd .menu input[type=search]{width:100%;margin-bottom:4px;font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink)}
 .more{display:none;width:100%;flex-wrap:wrap;gap:8px;align-items:end;padding-top:8px;border-top:1px dashed var(--border)}
 .more.open{display:flex}
+/* compact filter bar while scrolling: dates, party, MK + "more" */
+#barSentinel{height:0}
+.bar.compact:not(.expanded) #filters > :not(.keep){display:none}
+.bar.compact:not(.expanded) .wrap{padding-top:6px;padding-bottom:6px}
+.bar.compact.expanded .more{display:flex}
+.bar.compact.expanded{max-height:80vh;overflow:auto}
 button{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer;min-height:34px}
 button.link{border:none;background:none;color:var(--accent);padding:0;min-height:0;font-size:13px}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -248,7 +254,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
   </div>
 </header>
 
-<div class="bar deeponly"><div class="wrap" id="filters"></div></div>
+<div id="barSentinel" class="deeponly"></div><div class="bar deeponly" id="fbar"><div class="wrap" id="filters"></div></div>
 
 <div class="wrap">
   <main>
@@ -271,6 +277,10 @@ table.cmp tr.facts-row td{background:var(--chip)}
     </div>
     <!-- ===== anomalies + ties ===== -->
     <div class="tab" id="tab-anomalies">
+      <section id="nightSec">
+        <header><div><h2>ייתכן שהיציאה לא נרשמה</h2><p class="sub">נוכחות רציפה לאורך כל הלילה (01:00–05:00) בלי רישום יציאה. הרצף הזה, מחצות ועד ההפסקה הראשונה, לא נספר בדירוגים ובממוצעים.</p></div></header>
+        <div id="nightList"></div>
+      </section>
       <section>
         <header>
           <div><h2>מי נמצא בבניין כשכמעט אף אחד אחר לא שם</h2><p class="sub">חלק השעות של כל ח״כ שנופלות ב״שעות שקטות״.</p></div>
@@ -475,7 +485,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const $ = id => document.getElementById(id);
 const hhmm = m => m==null? '–' : String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 
-let GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0, PHOTOS={};
+let NIGHTS=[], GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0, PHOTOS={};
 let FIELD_LABEL = {mk_name:'שם'};
 
 async function loadData(){
@@ -508,6 +518,21 @@ function prepare(){
   const G=ALL.gaps||[]; for (let k=0;k<G.length;k+=3) (GAPS.get(G[k])||GAPS.set(G[k],[]).get(G[k])).push([G[k+1],G[k+2]]);
   dayDate=[]; dayWd=new Uint8Array(DAYS);
   for (let d=0; d<DAYS; d++){ const dt=new Date(START); dt.setDate(dt.getDate()+d); dayDate.push(dt); dayWd[d]=dt.getDay(); }
+  markNights();
+}
+// Suspected missed check-out: presence that runs without a break through the whole night (01:00-05:00).
+// That whole unbroken run (from 00:00 until its first break) is left out of every ranking and average, and each case is listed.
+// Recomputed from the raw data on every load.
+function markNights(){
+  const P=ALL.presence, eve=new Map(); NIGHTS=[];
+  for (let k=0;k<P.length;k+=4) if (P[k+3]>=1430){ const key=P[k]*DAYS+P[k+1]; const v=eve.get(key); if(v==null||P[k+2]<v) eve.set(key,P[k+2]); }
+  const out=[];
+  for (let k=0;k<P.length;k+=4){ const mk=P[k], d=P[k+1], a=P[k+2], b=P[k+3];
+    if (a<=60 && b>=300){ const from=a===0? eve.get(mk*DAYS+d-1) : null;
+      NIGHTS.push({mk, d, from, fromDay: from!=null? d-1 : d, start:a, until:b});
+      continue; }
+    out.push(mk,d,a,b); }
+  ALL.presence=out;
 }
 const iso = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const dayOf = s => Math.round((new Date(s+'T00:00:00') - START)/864e5);
@@ -545,13 +570,16 @@ function buildFilters(){
   hw.addEventListener('change',()=>{ let a=+$('h0').value, b=+$('h1').value; if(b<=a){ b=Math.min(24,a+1); $('h1').value=b; } F.h0=a; F.h1=b; applyWindow(); update(); });
   box.append(hw);
   const more=document.createElement('div'); more.className='more'; more.id='moreBox';
-  FILTERS.forEach(([k,l,t,primary])=>{ const el = t==='cat' ? makeDD(k,l,SEG_ORDER[k]) : makeRange(k,l); (primary? box : more).append(el); });
-  box.append(makeMkDD());
-  const mb=document.createElement('button'); mb.id='moreBtn'; mb.onclick=()=>more.classList.toggle('open');
+  FILTERS.forEach(([k,l,t,primary])=>{ const el = t==='cat' ? makeDD(k,l,SEG_ORDER[k]) : makeRange(k,l); if(k==='party') el.classList.add('keep'); (primary? box : more).append(el); });
+  box.querySelectorAll('input[type=date]').forEach(i=>i.closest('label').classList.add('keep'));
+  const mkdd=makeMkDD(); mkdd.classList.add('keep'); box.append(mkdd);
+  const mb=document.createElement('button'); mb.id='moreBtn'; mb.classList.add('keep'); mb.onclick=()=>{ const bar=$('fbar'); if(bar.classList.contains('compact')) bar.classList.toggle('expanded'); else more.classList.toggle('open'); updateMoreCount(); };
   const reset=document.createElement('button'); reset.textContent='איפוס'; reset.onclick=()=>{ initFilterState(); buildFilters(); applyWindow(); update(); };
   box.append(mb, reset, more); updateMoreCount();
 }
-function updateMoreCount(){ const n=FILTERS.filter(([k,,t,p])=>!p && (t==='cat'? F.cat[k] : F.num[k]&&(F.num[k].min!=null||F.num[k].max!=null))).length; const b=$('moreBtn'); if(b) b.textContent='עוד פילטרים'+(n?` (${n})`:''); }
+function updateMoreCount(){ const n=FILTERS.filter(([k,,t,p])=>!p && (t==='cat'? F.cat[k] : F.num[k]&&(F.num[k].min!=null||F.num[k].max!=null))).length; const b=$('moreBtn'); if(!b) return; const bar=$('fbar'), c=bar&&bar.classList.contains('compact'); b.textContent=(c? (bar.classList.contains('expanded')?'פחות':'עוד') : 'עוד פילטרים')+(n?` (${n})`:''); }
+// Full filter bar at the top of the page, compact one (dates, party, MK, more) once it sticks while scrolling.
+new IntersectionObserver(([e])=>{ const bar=$('fbar'); const c=!e.isIntersecting && e.boundingClientRect.top<0; if(c!==bar.classList.contains('compact')){ bar.classList.toggle('compact',c); if(!c) bar.classList.remove('expanded'); updateMoreCount(); } }).observe(document.getElementById('barSentinel'));
 function makeRange(k,l){ const vals=MK.map(m=>m[k]).filter(v=>v!=null), mn=Math.min(...vals), mx=Math.max(...vals), cur=F.num[k]||{};
   const lab=document.createElement('label'); lab.className='f';
   lab.innerHTML=`${esc(l)}<span style="display:flex;gap:4px"><input type="number" step="any" aria-label="${esc(l)} מ" data-end="min" placeholder="${fmt0(mn)}" value="${cur.min??''}"><input type="number" step="any" aria-label="${esc(l)} עד" data-end="max" placeholder="${fmt0(mx)}" value="${cur.max??''}"></span>`;
@@ -918,7 +946,7 @@ function renderTrend(){
   dsel.innerHTML=days.map(d=>`<option value="${d}">${['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'][dayWd[d]]} ${dmy(dayDate[d])}</option>`).join('');
   if (prev!=='' && days.includes(+prev)) dsel.value=prev; else if (days.length) dsel.value=days[0]; $('trendDayBox').hidden = gran!=='hour';
   const SIT = gran==='hour'? (days.length? [+dsel.value] : []) : S.sitting;
-  if (gran==='hour'){ for (const d of SIT) for(let h=6;h<24;h++){ const k=bucketOf(d,h,gran); idx.set(k,keys.length); keys.push(k);} }
+  if (gran==='hour'){ for (const d of SIT) for(let h=0;h<24;h++){ const k=bucketOf(d,h,gran); idx.set(k,keys.length); keys.push(k);} }
   else for (const d of SIT){ const k=bucketOf(d,0,gran); if(!idx.has(k)){idx.set(k,keys.length);keys.push(k);} }
   const LD=dayOf(ALL.last_poll.slice(0,10)), LP=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16))+POLL_MIN;
   // minutes of hour h on day d that the collector actually covered (gaps and time after the last poll excluded)
@@ -935,14 +963,14 @@ function renderTrend(){
     $('segLegend').innerHTML += F.mks.size? '' : ' <span class="note">8 הח״כים עם הכי הרבה שעות. לבחירה לפי שם: פילטר ״חברי כנסת״ למעלה.</span>';
   } else groupsList = list.map(g=>({name:g, arr:by.get(g), color:segColor(seg,g)}));
   const series=groupsList.map(G=>{ const arr=G.arr, sums=new Float64Array(keys.length), sit=new Float64Array(keys.length);
-    SIT.forEach(d=>{ if(gran==='hour'){ for(let h=6;h<24;h++){ const cv=cover(d,h); if (cv<15) continue; const bi=idx.get(bucketOf(d,h,gran)); let m=0; arr.forEach(s=>m+=hourMin[(s.m.i*DAYS+d)*24+h]); sums[bi]=Math.min(100,100*m/(cv*arr.length)); sit[bi]=1; } }
+    SIT.forEach(d=>{ if(gran==='hour'){ for(let h=0;h<24;h++){ const cv=cover(d,h); if (cv<15) continue; const bi=idx.get(bucketOf(d,h,gran)); let m=0; arr.forEach(s=>m+=hourMin[(s.m.i*DAYS+d)*24+h]); sums[bi]=Math.min(100,100*m/(cv*arr.length)); sit[bi]=1; } }
       else { const bi=idx.get(bucketOf(d,0,gran)); sit[bi]++; arr.forEach(s=>{ const b=(s.m.i*DAYS+d)*24; for(let h=0;h<24;h++) sums[bi]+=hourMin[b+h]; }); } });
     return {name:G.name,color:G.color,width:G.width,values:[...sums].map((v,i)=> sit[i]? (gran==='hour'? v : v/60/arr.length/sit[i]) : null)}; });
   if (gran==='hour'){ let last=-1; series.forEach(se=>se.values.forEach((v,i)=>{ if(v!=null && i>last) last=i; })); if (last>=0 && last<keys.length-1){ keys.length=last+1; series.forEach(se=>se.values.length=last+1); } }
-  $('trendSub').textContent = gran==='hour'? ($('trendLevel').value==='mk'? '% מהשעה שכל ח״כ היה בבניין' : '% מהח״כים בכל קבוצה שנמצאים בבניין')+', בכל שעה ביום הנבחר (06:00–24:00). שעה שנאספה רק בחלקה מחושבת לפי הדקות שנאספו.' : 'ממוצע שעות נוכחות לח״כ ביום כנס.';
+  $('trendSub').textContent = gran==='hour'? ($('trendLevel').value==='mk'? '% מהשעה שכל ח״כ היה בבניין' : '% מהח״כים בכל קבוצה שנמצאים בבניין')+', בכל שעה ביום הנבחר (00:00–24:00). שעה שנאספה רק בחלקה מחושבת לפי הדקות שנאספו.' : 'ממוצע שעות נוכחות לח״כ ביום כנס.';
   if (!keys.length || !series.length){ $('tsChart').innerHTML='<div class="empty">אין נתונים בטווח</div>'; }
   else { const lbl = gran==='hour'? (k=>{ const [d,h]=k.split(' '); return h+':00'; }) : gran==='month'? (k=>k.slice(5)+'/'+k.slice(2,4)) : (k=>k.slice(8)+'/'+k.slice(5,7));
-    const bands = gran==='hour' && SIT.length? (GAPS.get(SIT[0])||[]).map(([a,b])=>[Math.max(0,a/60-6), Math.min(keys.length-1,b/60-6)]).filter(([a,b])=>b>a) : null;
+    const bands = gran==='hour' && SIT.length? (GAPS.get(SIT[0])||[]).map(([a,b])=>[Math.max(0,a/60), Math.min(keys.length-1,b/60)]).filter(([a,b])=>b>a) : null;
     if (bands && bands.length) $('trendSub').textContent += ' אזור אפור = אין נתונים (האוסף לא רץ).';
     lineChart($('tsChart'), keys.map(lbl), series, {h:320, bands, fmtTip: gran==='hour'? (v=>fmt(v)+'%') : (v=>fmt(v)+' שעות'), fmtY: gran==='hour'? (v=>fmt0(v)+'%'):undefined, points: keys.length<40,
       tipX:i=>{ const k=keys[i]; return gran==='hour'? `${k.slice(8,10)}/${k.slice(5,7)} ${k.slice(11)}:00` : gran==='week'? 'שבוע מ-'+k.slice(8)+'/'+k.slice(5,7) : k; }}); }
@@ -1035,7 +1063,7 @@ function renderGantt(){
   let rows=S.stats.map(s=>({s, ivs:IV.get(s.m.i*DAYS+d)||[]})).filter(r=>r.ivs.length).map(r=>({label:r.s.m.mk_name, mk:r.s.m.i, party:r.s.m.party, color:partyColor(r.s.m.party), ivs:r.ivs, a:(ARR.get(r.s.m.i*DAYS+d)||r.ivs[0])[0], tot:r.ivs.reduce((x,v)=>x+v[1]-v[0],0)}));
   rows.sort(sort==='arr'? (x,y)=>x.a-y.a : sort==='hours'? (x,y)=>y.tot-x.tot : (x,y)=>SEG_ORDER.party.indexOf(x.party)-SEG_ORDER.party.indexOf(y.party)||x.a-y.a);
   $('ganttSub').textContent = days.length? `${rows.length} ח״כים היו בבניין ב${DAYN[dayWd[d]]} ${dmy(dayDate[d])}. כל פס הוא רצף נוכחות; הפסקה בפס = יצא ונכנס שוב.` : '';
-  gantt($('ganttChart'), rows, {h0:Math.max(F.h0,6), h1:F.h1, rh:20, gapsAll:GAPS.get(d)||[]});
+  gantt($('ganttChart'), rows, {h0:F.h0, h1:F.h1, rh:20, gapsAll:GAPS.get(d)||[]});
   $('ganttSub').textContent += (GAPS.get(d)||[]).length? ' אזור מקווקו = אין נתונים (האוסף לא רץ), לא היעדרות.' : '';
 }
 let PROFS=[];
@@ -1237,7 +1265,7 @@ function renderProfile(){
     $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
     $('profSub').textContent=sub;
     $('profKpis').innerHTML=(P.nd? [['לא דווחה נוכחות','לא נכלל/ת בממוצעים']] : [[fmt(P.hours),'שעות בבניין'],[fmt(P.avg),'ממוצע ליום כנס'],[`${P.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(P.arr),'הגעה (חציון)'],[hhmm(P.dep),'יציאה (חציון)'],[`${P.rank}/${cur.length}`,'דירוג שעות בין הח״כים']]).concat([
-      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[])]).map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[]), ...(()=>{ const ns=NIGHTS.filter(n=>n.mk===m.i); return ns.length? [[ns.length,'לילות בלי רישום יציאה']] : []; })()]).map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
     const C=partyColor(m.party);
     lineChart($('profHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), [{name:m.mk_name, color:C, values:hrs.map(h=>100*P.hp[h]/(60*n))}, avgLine], {h:240, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
     legend($('profHourLeg'), [[m.mk_name,C],['ממוצע הח״כים',css('--other')]]);
@@ -1473,7 +1501,18 @@ function quietSlots(thr){ // per sitting day+hour: share of filtered MKs present
   const st=S.stats, n=st.length||1, out=[];
   for (const d of S.sitting) for (let h=0;h<24;h++){ let occ=0; st.forEach(s=>occ+=hourMin[(s.m.i*DAYS+d)*24+h]); if(!occ) continue; const share=occ/(60*n); if(share<thr) out.push([d,h]); }
   return out; }
+function nightText(n){ const dd=d=>`${dayDate[d].getDate()}.${dayDate[d].getMonth()+1}`;
+  const a = n.from!=null? `${dd(n.fromDay)} ${hhmm(n.from)}` : `${dd(n.d)} ${hhmm(n.start)}`;
+  const LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16));
+  const b = n.until>=1440? `${dd(n.d)} 24:00` : (n.d===LPD && n.until>=LPM-10)? `${dd(n.d)}, עדיין מסומן/ת נוכח/ת` : `${dd(n.d)} ${hhmm(n.until)}`;
+  return `${a} ← ${b}`; }
+function renderNights(){
+  const by=new Map(); NIGHTS.forEach(n=>{ if(!by.has(n.mk)) by.set(n.mk,[]); by.get(n.mk).push(n); });
+  const rows=[...by].sort((a,b)=>b[1].length-a[1].length);
+  $('nightList').innerHTML = rows.length? `<div class="tablewrap" style="max-height:none"><table><thead><tr><th>חבר/ת כנסת</th><th>מפלגה</th><th>לילות</th><th>מתי (רצף הנוכחות)</th></tr></thead><tbody>${rows.map(([mk,ns])=>`<tr><td>${mkLink(MK[mk])}</td><td>${esc(MK[mk].party)}</td><td><b>${ns.length}</b></td><td>${ns.sort((a,b)=>b.d-a.d).map(n=>esc(nightText(n))).join('<br>')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">לא נמצאו מקרים</div>';
+}
 function renderAnomalies(){
+  renderNights();
   const thr=(+$('quietThr').value)/100, st=S.stats, quiet=quietSlots(thr), qs=new Set(quiet.map(([d,h])=>d*24+h));
   const rows=st.map(s=>{ let tot=0,q=0; for (const d of S.sitting) for(let h=0;h<24;h++){ const v=hourMin[(s.m.i*DAYS+d)*24+h]; if(!v) continue; tot+=v; if(qs.has(d*24+h)) q+=v; } return {s,tot,quiet:q}; });
   const minH=Math.min(10, Math.max(1, S.sitting.length*1.5)), ok=rows.filter(r=>r.tot>=minH*60).map(r=>({...r,q:100*r.quiet/r.tot})).sort((a,b)=>b.q-a.q), top=ok.slice(0,15);
