@@ -271,6 +271,10 @@ table.cmp tr.facts-row td{background:var(--chip)}
     </div>
     <!-- ===== anomalies + ties ===== -->
     <div class="tab" id="tab-anomalies">
+      <section id="nightSec">
+        <header><div><h2>ייתכן שהיציאה לא נרשמה</h2><p class="sub">נוכחות רציפה לאורך כל הלילה (01:00–05:00) בלי רישום יציאה. הרצף הזה, מחצות ועד ההפסקה הראשונה, לא נספר בדירוגים ובממוצעים.</p></div></header>
+        <div id="nightList"></div>
+      </section>
       <section>
         <header>
           <div><h2>מי נמצא בבניין כשכמעט אף אחד אחר לא שם</h2><p class="sub">חלק השעות של כל ח״כ שנופלות ב״שעות שקטות״.</p></div>
@@ -475,7 +479,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const $ = id => document.getElementById(id);
 const hhmm = m => m==null? '–' : String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 
-let GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0, PHOTOS={};
+let NIGHTS=[], GAPS=new Map(), IV, ALL, MK, N, DAYS, T, START, hourMin, dayAct, dayWd, dayDate, FILTERS, LOGOS, ARR, PRES_D0, PHOTOS={};
 let FIELD_LABEL = {mk_name:'שם'};
 
 async function loadData(){
@@ -508,6 +512,21 @@ function prepare(){
   const G=ALL.gaps||[]; for (let k=0;k<G.length;k+=3) (GAPS.get(G[k])||GAPS.set(G[k],[]).get(G[k])).push([G[k+1],G[k+2]]);
   dayDate=[]; dayWd=new Uint8Array(DAYS);
   for (let d=0; d<DAYS; d++){ const dt=new Date(START); dt.setDate(dt.getDate()+d); dayDate.push(dt); dayWd[d]=dt.getDay(); }
+  markNights();
+}
+// Suspected missed check-out: presence that runs without a break through the whole night (01:00-05:00).
+// That whole unbroken run (from 00:00 until its first break) is left out of every ranking and average, and each case is listed.
+// Recomputed from the raw data on every load.
+function markNights(){
+  const P=ALL.presence, eve=new Map(); NIGHTS=[];
+  for (let k=0;k<P.length;k+=4) if (P[k+3]>=1430){ const key=P[k]*DAYS+P[k+1]; const v=eve.get(key); if(v==null||P[k+2]<v) eve.set(key,P[k+2]); }
+  const out=[];
+  for (let k=0;k<P.length;k+=4){ const mk=P[k], d=P[k+1], a=P[k+2], b=P[k+3];
+    if (a<=60 && b>=300){ const from=a===0? eve.get(mk*DAYS+d-1) : null;
+      NIGHTS.push({mk, d, from, fromDay: from!=null? d-1 : d, start:a, until:b});
+      continue; }
+    out.push(mk,d,a,b); }
+  ALL.presence=out;
 }
 const iso = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const dayOf = s => Math.round((new Date(s+'T00:00:00') - START)/864e5);
@@ -1237,7 +1256,7 @@ function renderProfile(){
     $('profFacts').innerHTML=FILTERS.filter(([k])=>!['party','coalition','is_current_mk'].includes(k)).map(([k,l,t])=>`<div><span>${esc(l)}</span>${esc(String(fv(k,t)))}</div>`).join('');
     $('profSub').textContent=sub;
     $('profKpis').innerHTML=(P.nd? [['לא דווחה נוכחות','לא נכלל/ת בממוצעים']] : [[fmt(P.hours),'שעות בבניין'],[fmt(P.avg),'ממוצע ליום כנס'],[`${P.dp}/${S.sitting.length}`,'ימים שהגיע/ה'],[hhmm(P.arr),'הגעה (חציון)'],[hhmm(P.dep),'יציאה (חציון)'],[`${P.rank}/${cur.length}`,'דירוג שעות בין הח״כים']]).concat([
-      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[])]).map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+      ...ALL.action_types.map((t,k)=>[fmt0(P.act[k]),t]), ...(P.index!=null? [[fmt0(P.index),'מדד פעילות']]:[]), ...(()=>{ const ns=NIGHTS.filter(n=>n.mk===m.i); return ns.length? [[ns.length,'לילות בלי רישום יציאה']] : []; })()]).map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
     const C=partyColor(m.party);
     lineChart($('profHour'), hrs.map(h=>String(h).padStart(2,'0')+':00'), [{name:m.mk_name, color:C, values:hrs.map(h=>100*P.hp[h]/(60*n))}, avgLine], {h:240, fmtY:v=>fmt0(v)+'%', fmtTip:v=>fmt(v)+'% מהשעה'});
     legend($('profHourLeg'), [[m.mk_name,C],['ממוצע הח״כים',css('--other')]]);
@@ -1473,7 +1492,18 @@ function quietSlots(thr){ // per sitting day+hour: share of filtered MKs present
   const st=S.stats, n=st.length||1, out=[];
   for (const d of S.sitting) for (let h=0;h<24;h++){ let occ=0; st.forEach(s=>occ+=hourMin[(s.m.i*DAYS+d)*24+h]); if(!occ) continue; const share=occ/(60*n); if(share<thr) out.push([d,h]); }
   return out; }
+function nightText(n){ const dd=d=>`${dayDate[d].getDate()}.${dayDate[d].getMonth()+1}`;
+  const a = n.from!=null? `${dd(n.fromDay)} ${hhmm(n.from)}` : `${dd(n.d)} ${hhmm(n.start)}`;
+  const LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16));
+  const b = n.until>=1440? `${dd(n.d)} 24:00` : (n.d===LPD && n.until>=LPM-10)? `${dd(n.d)}, עדיין מסומן/ת נוכח/ת` : `${dd(n.d)} ${hhmm(n.until)}`;
+  return `${a} ← ${b}`; }
+function renderNights(){
+  const by=new Map(); NIGHTS.forEach(n=>{ if(!by.has(n.mk)) by.set(n.mk,[]); by.get(n.mk).push(n); });
+  const rows=[...by].sort((a,b)=>b[1].length-a[1].length);
+  $('nightList').innerHTML = rows.length? `<div class="tablewrap" style="max-height:none"><table><thead><tr><th>חבר/ת כנסת</th><th>מפלגה</th><th>לילות</th><th>מתי (רצף הנוכחות)</th></tr></thead><tbody>${rows.map(([mk,ns])=>`<tr><td>${mkLink(MK[mk])}</td><td>${esc(MK[mk].party)}</td><td><b>${ns.length}</b></td><td>${ns.sort((a,b)=>b.d-a.d).map(n=>esc(nightText(n))).join('<br>')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">לא נמצאו מקרים</div>';
+}
 function renderAnomalies(){
+  renderNights();
   const thr=(+$('quietThr').value)/100, st=S.stats, quiet=quietSlots(thr), qs=new Set(quiet.map(([d,h])=>d*24+h));
   const rows=st.map(s=>{ let tot=0,q=0; for (const d of S.sitting) for(let h=0;h<24;h++){ const v=hourMin[(s.m.i*DAYS+d)*24+h]; if(!v) continue; tot+=v; if(qs.has(d*24+h)) q+=v; } return {s,tot,quiet:q}; });
   const minH=Math.min(10, Math.max(1, S.sitting.length*1.5)), ok=rows.filter(r=>r.tot>=minH*60).map(r=>({...r,q:100*r.quiet/r.tot})).sort((a,b)=>b.q-a.q), top=ok.slice(0,15);
