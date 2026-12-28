@@ -515,12 +515,14 @@ async function loadData(){
   for (const u of ['data.json','../dist/data.json']){ try { const r = await fetch(u); if (r.ok) return r.json(); } catch(e){} }
   throw new Error('data.json not found');
 }
+// before 17:00 the current day is not over: a departure then may be a break, so the day's departures are not counted yet
+const DAY_DONE=17*60;
 function applyWindow(){
   const w0=F.h0*60, w1=F.h1*60, LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16)); hourMin = new Float32Array(N*DAYS*24); ARR = new Map(); IV = new Map();
   const P = ALL.presence;
   for (let k=0;k<P.length;k+=4){ const mk=P[k], d=P[k+1], s=Math.max(P[k+2],w0), e=Math.min(P[k+3],w1), base=(mk*DAYS+d)*24; if (e<=s) continue;
     for (let h=Math.floor(s/60); h*60<e && h<24; h++){ const a=Math.max(s,h*60), b=Math.min(e,h*60+60); if(b>a) hourMin[base+h]+=b-a; }
-    const key=mk*DAYS+d, g=GAPS.get(d)||[], cs=g.some(([a,b])=>Math.abs(s-b)<=10) || P[k+2]<w0, ce=g.some(([a,b])=>Math.abs(e-a)<=10) || (d===LPD && e>=LPM) || e>=w1, v=ARR.get(key);   // a stay that runs past midnight (or past the hour window) is not a departure
+    const key=mk*DAYS+d, g=GAPS.get(d)||[], cs=g.some(([a,b])=>Math.abs(s-b)<=10) || P[k+2]<w0, ce=g.some(([a,b])=>Math.abs(e-a)<=10) || (d===LPD && (e>=LPM || LPM<DAY_DONE)) || e>=w1, v=ARR.get(key);   // a stay that runs past midnight (or past the hour window) is not a departure
     // an interval that starts at 00:00 is a stay carried over from the night before, not an arrival
     if (P[k+2]>0){ if(!v) ARR.set(key,[s,e,cs,ce]); else { if(s<v[0]){v[0]=s; v[2]=cs;} if(e>v[1]){v[1]=e; v[3]=ce;} } }
     (IV.get(key)||IV.set(key,[]).get(key)).push([s,e]); }
@@ -870,7 +872,7 @@ function renderOverview(){
   const first=came.filter(r=>r.arr!=null).sort((a,b)=>a.arr-b.arr)[0], last=out.filter(r=>r.dep<1440).sort((a,b)=>b.dep-a.dep)[0], most=came.slice().sort((a,b)=>b.min-a.min)[0];
   const pc=(k,r,t)=> r? `<div class="pc">${mkPhoto(r.m,'md')}<div><div class="k">${k}</div><div class="n">${mkLink(r.m,'',false)}</div><div class="k">${esc(r.m.party)}</div></div><div class="t" style="margin-inline-start:auto">${t}</div></div>` : `<div class="pc"><div><div class="k">${k}</div><div class="n">–</div></div></div>`;
   $('ovTrio').innerHTML = pc('הגיע/ה ראשון/ה',first,first?hhmm(first.arr):'') +
-    (Fd.live && nowIn.length? pc('יצא/ה אחרון/ה עד עכשיו',last,last?hhmm(last.dep):'') : pc('יצא/ה אחרון/ה',last,last?hhmm(last.dep):'')) +
+    (Fd.live && Fd.LPM<DAY_DONE? `<div class="pc"><div><div class="k">יצא/ה אחרון/ה</div><div class="n">יוצג אחרי 17:00</div><div class="k">היום עוד לא נגמר</div></div></div>` : pc(Fd.live && nowIn.length?'יצא/ה אחרון/ה עד עכשיו':'יצא/ה אחרון/ה',last,last?hhmm(last.dep):'')) +
     pc('הכי הרבה זמן בבניין',most,most?fmt(most.min/60)+' ש׳':'');
   const prate=new Map(SEG_ORDER.party.map(p=>{ const all=rows.filter(r=>r.m.party===p), c=all.filter(r=>r.min>0); return [p,{n:all.length, c:c.length, a:median(c.filter(r=>r.arr!=null).map(r=>r.arr)), d:median(c.map(r=>r.dep)), live:Fd.live}]; }));
   ovPeriod(ovStats(d,d), prate, `ב${dayLong.split(',')[0]}`);
@@ -899,7 +901,7 @@ function renderOverviewRange(){
   for (const d of sit){ const Fd=dayFacts(d); let c=0; const byParty={};
     for (const [i,o] of Fd.by){ const a=acc.get(i); if(!a||!o.min) continue; c++; a.days++; a.min+=o.min;
       if (o.arr!=null && o.arr>=300 && (a.arr==null||o.arr<a.arr)){ a.arr=o.arr; a.arrD=d; }
-      if (!(Fd.live&&o.now) && o.dep<1440 && o.dep>a.dep){ a.dep=o.dep; a.depD=d; }
+      if (!(Fd.live&&(o.now||Fd.LPM<DAY_DONE)) && o.dep<1440 && o.dep>a.dep){ a.dep=o.dep; a.depD=d; }
       byParty[a.m.party]=(byParty[a.m.party]||0)+1; }
     for (const [i,n] of Fd.act){ const a=acc.get(i); if(a) a.n+=n; }
     perDay.push({d,c,byParty}); }
@@ -975,7 +977,9 @@ function ovPeriod(OS, prate, when){
     barH(el, rows.map(s=>({label:s.m.mk_name, mk:s.m.i, value:s[k]/60, color:partyColor(s.m.party), party:s.m.party, tip:`<b>${esc(s.m.mk_name)}</b><div>${k==='arr'?'מגיע/ה':'יוצא/ת'} בדרך כלל ב-${hhmm(s[k])} (חציון, ${s.daysPresent} ימים)</div>`})),
       Object.assign({lw:130, rh:34, logo:true, dot:true, fmtV:v=>hhmm(v*60), fmtX:v=>String(v).padStart(2,'0')+':00'}, clockDomain(rows.map(s=>s[k]/60)))); };
   tb($('ovEarly'), withA.sort((a,b)=>a.arr-b.arr).slice(0,5), 'arr');
-  tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
+  const LPD=dayOf(ALL.last_poll.slice(0,10)), LPM=(+ALL.last_poll.slice(11,13))*60+(+ALL.last_poll.slice(14,16));
+  if (OS.d0===LPD && OS.d1===LPD && LPM<DAY_DONE) $('ovLate').innerHTML='<div class="empty">היום עוד לא נגמר. היציאות של היום יוצגו אחרי 17:00.</div>';
+  else tb($('ovLate'), withD.sort((a,b)=>b.dep-a.dep).slice(0,5), 'dep');
 }
 function renderHeader(){
   if ($('ndNote')) { $('ndNote').innerHTML = S.noData.length? `<b>לא דווחה נוכחות (${S.noData.length}):</b> ${S.noData.map(s=>mkLink(s.m)).join(' · ')}. <span>לא נכללים בממוצעים ובדירוגים, ונכנסים לחישוב ברגע שנרשמת להם נוכחות.</span>` : '';
