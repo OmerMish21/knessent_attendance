@@ -75,6 +75,7 @@ body[data-mode="overview"] .deeponly{display:none!important}
 .ptbl .span{position:relative;height:26px;margin:0 44px}.ptbl .span .ax{position:absolute;inset:12px 0 auto;height:2px;background:var(--grid)}.ptbl .span .bar{position:absolute;top:8px;height:10px;border-radius:5px}.ptbl .span small{position:absolute;top:5px;font-size:11.5px;line-height:16px;color:var(--ink2);width:38px}.ptbl .span small.s{text-align:left}.ptbl .span small.e{text-align:right}.ptbl .span .tk{position:absolute;top:2px;bottom:2px;width:1px;background:var(--grid)}
 @media(max-width:700px){.ptbl{grid-template-columns:minmax(100px,1fr) minmax(80px,1fr) 46px}.ptbl .span,.ptbl .ph.sp{display:none}.ptbl .pn img{display:none}.side{grid-template-columns:1fr 1fr;gap:12px}.side .st{display:block;border:0;padding:0}.side .st b{font-size:34px}.psort{flex-wrap:wrap}}
 .psort{display:inline-flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px}.psort button{font:inherit;font-size:13px;border:0;background:none;color:var(--ink2);padding:5px 10px;border-radius:8px;cursor:pointer}.psort button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.nights tr.top5 td{color:#dc2626;font-weight:600}.nights tr.top5 td .mklink{color:#dc2626;border-bottom-color:rgba(220,38,38,.5)}.nights tr.top5{background:rgba(220,38,38,.06)}
 .ovabout{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 16px}.ovabout summary{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none}.ovabout summary::-webkit-details-marker{display:none}.ovabout summary:after{content:"‹";margin-inline-start:auto;font-size:22px;color:var(--ink2);transition:transform .2s}.ovabout[open] summary:after{transform:rotate(-90deg)}.ovabout .dbic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--chip);color:var(--accent)}.ovabout summary small{display:block;color:var(--ink2);font-size:13px}.ovabout ul{margin:12px 0 4px;padding-inline-start:20px;color:var(--ink2);font-size:14px;line-height:1.8}
 .pc .t small.dd{display:block;font-size:13px;font-weight:500;color:var(--ink2);text-align:center}
 .dotleg .legbtn{cursor:pointer;padding:3px 8px;border-radius:999px;border:1px solid var(--border)}.dotleg .legbtn:hover{background:var(--chip);color:var(--ink)}
@@ -298,10 +299,6 @@ table.cmp tr.facts-row td{background:var(--chip)}
     </div>
     <!-- ===== anomalies + ties ===== -->
     <div class="tab" id="tab-anomalies">
-      <section id="nightSec">
-        <header><div><h2>ייתכן שהיציאה לא נרשמה</h2><p class="sub">נוכחות רציפה לאורך כל הלילה (01:00–05:00) בלי רישום יציאה. הרצף הזה, מחצות ועד ההפסקה הראשונה, לא נספר בדירוגים ובממוצעים.</p></div></header>
-        <div id="nightList"></div>
-      </section>
       <section>
         <header>
           <div><h2>מי נמצא בבניין כשכמעט אף אחד אחר לא שם</h2><p class="sub">חלק השעות של כל ח״כ שנופלות ב״שעות שקטות״.</p></div>
@@ -324,6 +321,10 @@ table.cmp tr.facts-row td{background:var(--chip)}
           <div class="chart" id="netChart"></div>
           <div><h3>הזוגות החזקים <span class="info" id="netInfo">i</span></h3><div class="tablewrap"><table id="pairTable"></table></div></div>
         </div>
+      </section>
+      <section id="nightSec">
+        <header><div><h2>ייתכן שהיציאה לא נרשמה</h2><p class="sub">נוכחות רציפה לאורך כל הלילה (01:00–05:00) בלי רישום יציאה. הרצף הזה, מחצות ועד ההפסקה הראשונה, לא נספר בדירוגים ובממוצעים.</p></div></header>
+        <div id="nightList"></div>
       </section>
     </div>
 
@@ -1565,8 +1566,9 @@ function nightText(n){ const dd=d=>`${dayDate[d].getDate()}.${dayDate[d].getMont
   return `${a} ← ${b}`; }
 function renderNights(){
   const by=new Map(); NIGHTS.forEach(n=>{ if(!by.has(n.mk)) by.set(n.mk,[]); by.get(n.mk).push(n); });
-  const rows=[...by].sort((a,b)=>b[1].length-a[1].length);
-  $('nightList').innerHTML = rows.length? `<div class="tablewrap" style="max-height:none"><table><thead><tr><th>חבר/ת כנסת</th><th>מפלגה</th><th>לילות</th><th>מתי (רצף הנוכחות)</th></tr></thead><tbody>${rows.map(([mk,ns])=>`<tr><td>${mkLink(MK[mk])}</td><td>${esc(MK[mk].party)}</td><td><b>${ns.length}</b></td><td>${ns.sort((a,b)=>b.d-a.d).map(n=>esc(nightText(n))).join('<br>')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">לא נמצאו מקרים</div>';
+  const rows=[...by].map(([mk,ns])=>({mk, ns:ns.sort((a,b)=>b.d-a.d)})).sort((a,b)=>b.ns.length-a.ns.length || b.ns[0].d-a.ns[0].d);
+  const dd=d=>`${dayDate[d].getDate()}.${dayDate[d].getMonth()+1}.${dayDate[d].getFullYear()}`;
+  $('nightList').innerHTML = rows.length? `<div class="tablewrap" style="max-height:none"><table class="nights"><thead><tr><th>#</th><th>חבר/ת כנסת</th><th>מפלגה</th><th>כמות פעמים</th><th>פעם אחרונה</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<5?'top5':''}" title="${esc(r.ns.map(nightText).join(' | '))}"><td>${i+1}</td><td>${mkLink(MK[r.mk])}</td><td>${esc(MK[r.mk].party)}</td><td><b>${r.ns.length}</b></td><td>${dd(r.ns[0].d)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">לא נמצאו מקרים</div>';
 }
 function renderAnomalies(){
   renderNights();
