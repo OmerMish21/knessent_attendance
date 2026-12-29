@@ -244,6 +244,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:0}
 .zoombar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 0 4px}
 .zoombar .f{flex-direction:row;align-items:center;gap:6px}
+/*__DAILY_CSS__*/
 
 </style>
 </head>
@@ -287,6 +288,7 @@ table.cmp tr.facts-row td{background:var(--chip)}
       <p class="caveat"><span class="ic" aria-hidden="true">i</span>נוכחות בבניין היא לא נוכחות במליאה, ואינה מדד לאיכות העבודה.</p>
       <div class="ovfind"><label for="ovFind">חפשו חבר/ת כנסת</label><input type="search" id="ovFind" placeholder="שם, למשל: לפיד" autocomplete="off"><div class="ovfindres" id="ovFindRes"></div></div>
       <div class="ovtrio" id="ovTrio"></div>
+      <section id="daySec" hidden></section>
       <section><header><div><h2>המפלגות</h2><p class="sub" id="ovPartySub"></p></div><div class="controls"><div class="psort" id="ovPartySort"><button type="button" data-k="r" aria-pressed="true">אחוז הגעה</button><button type="button" data-k="h">שעות</button><button type="button" data-k="a">שעת הגעה</button><button type="button" data-k="d">שעת יציאה</button></div></div></header><div id="partyTbl"></div></section>
       <section><header><div><h2>מי נמצא הכי הרבה שעות בבניין?</h2><p class="sub" id="ovRangeSub"></p></div></header><div class="chart" id="ovTop"></div></section>
       <section><header><div><h2>ציון נוכחות ופעילות</h2><p class="sub">60% שעות בבניין, 40% פעולות: הצבעות, שאילתות והצעות חוק. 0 עד 100.</p></div></header>
@@ -849,7 +851,7 @@ function ovControls(){
 }
 function renderOverview(){
   if (!OV){ const hd=headlineDay(); OV={d0:hd,d1:hd}; }
-  ovControls();
+  ovControls(); renderDaily();
   if (OV.d0!==OV.d1) return renderOverviewRange();
 
   const d=OV.d0, Fd=dayFacts(d), cur=MK.filter(m=>m.is_current_mk!=='לא');
@@ -1555,6 +1557,7 @@ function renderClusters(){
   lineChart($('clusterProfile'), hours.map(h=>h+':00'), series, {h:300, fmtTip:v=>fmt(v)+'%', fmtY:v=>fmt0(v)+'%'}); legend($('clusterLegend'), series.map(s=>[s.name,s.color]));
 }
 
+/*__DAILY_JS__*/
 // ---------- anomalies + ties ----------
 function quietSlots(thr){ // per sitting day+hour: share of filtered MKs present
   const st=S.stats, n=st.length||1, out=[];

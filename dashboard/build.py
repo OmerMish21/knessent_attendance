@@ -22,6 +22,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import daily
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 IL = ZoneInfo("Asia/Jerusalem")
@@ -267,11 +269,18 @@ def main() -> None:
             "action_types": ACTION_TYPES,
             "actions": [v for mk, t, k in acts for v in (mk, (t.date() - start).days, t.hour * 60 + t.minute, k)],
             "actions_until": max(t for _, t, _ in acts).isoformat(timespec="minutes") if acts else None}
+    sess = Path(a.presence_dir) / "raw" / "plenum" / "sessions.json"
+    sess = sess if sess.exists() else ROOT / "data" / "plenum" / "sessions.json"
+    # ministers who left their seat (Norwegian law) still show up in the presence feed: not MKs, left out
+    data["daily"] = daily.reports([p for p in polls if mks[p[0]]["is_current_mk"] != "לא"], times, max(times), json.loads(sess.read_text(encoding="utf-8"))["sessions"] if sess.exists() else {},
+                                  ROOT / "data" / "daily_events")
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "data.json").write_text(js, encoding="utf-8")
     html = (HERE / "src" / "index.html").read_text(encoding="utf-8")
+    html = html.replace("/*__DAILY_CSS__*/", (HERE / "src" / "daily.css").read_text(encoding="utf-8"), 1)
+    html = html.replace("/*__DAILY_JS__*/", (HERE / "src" / "daily.js").read_text(encoding="utf-8"), 1)
     (out / "index.html").write_text(html.replace("/*__DATA__*/", js.replace("</", "<\\/"), 1), encoding="utf-8")
     print(data["start"], data["days"], "days,", len(data["presence"]) // 4, "intervals,", len(acts), "actions, unknown ids", sorted(unknown))
     print(len(mks), "MKs,", len(logos), "logos")

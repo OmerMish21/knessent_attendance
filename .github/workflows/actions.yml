@@ -62,6 +62,13 @@ jobs:
           [ -f data-branch/raw/actions/actions_k26.csv ] || cp data/actions/actions_k26.csv data-branch/raw/actions/
           python -m knesset_pipeline.fetch_actions --attempts 8 \
             --out data-branch/raw/actions/actions_k26.csv --log-file data-branch/logs/actions.csv
+      - name: Fetch plenum and committee sessions
+        if: env.DASHBOARD_UNTIL == '' && github.event_name != 'push'
+        continue-on-error: true   # only the daily "what happened" text needs it
+        run: |
+          mkdir -p data-branch/raw/plenum
+          [ -f data-branch/raw/plenum/sessions.json ] || cp data/plenum/sessions.json data-branch/raw/plenum/
+          python -m knesset_pipeline.fetch_sessions --out data-branch/raw/plenum/sessions.json
       - name: Commit
         if: github.event_name != 'push'
         working-directory: data-branch

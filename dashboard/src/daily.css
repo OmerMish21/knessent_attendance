@@ -1,0 +1,15 @@
+/* ---- daily analysis: "what was unusual yesterday" (daily.js) ---- */
+.dyh{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.dyh select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink)}
+.dyev{border:1px solid var(--border);border-inline-start:5px solid var(--accent);border-radius:12px;padding:16px;margin-top:12px}
+.dyev h3{font-size:19px;font-weight:800;color:var(--ink);margin:0 0 6px;line-height:1.3}
+.dyev p{margin:0 0 10px;max-width:75ch}
+.dyfacts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0}.dyfacts div{font-size:13px;color:var(--ink2)}.dyfacts b{display:block;font-size:24px;line-height:1.15;color:var(--hl);font-weight:800}
+@media(max-width:600px){.dyfacts{display:grid;grid-template-columns:1fr 1fr}.dyfacts b{font-size:20px}}
+.dyev .src{font-size:13px;color:var(--ink2);margin:10px 0 0}.dyev .src a{color:var(--accent)}
+.dyev details{margin-top:8px;font-size:14px}.dyev summary{cursor:pointer;color:var(--accent);font-weight:600}
+.dyev ul{margin:6px 0;padding-inline-start:20px}
+.dywho{display:grid;gap:8px;margin-top:8px}.dywho>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--border)}.dywho .pt{font-weight:700;display:inline-flex;gap:6px;align-items:center;min-width:130px}
+.dyh4{font-size:16px;font-weight:700;margin:20px 0 8px;color:var(--ink)}
+.dypeople{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.dyp{display:flex;gap:12px;border:1px solid var(--border);border-radius:12px;padding:12px}.dyp .n{font-weight:800;font-size:16px}.dyp .p{font-size:13px;color:var(--ink2)}.dyp ul{list-style:none;margin:4px 0 0;padding:0;font-size:14px}.dyp li{margin-top:4px}.dyp small{display:block;color:var(--ink2);font-size:12.5px}
