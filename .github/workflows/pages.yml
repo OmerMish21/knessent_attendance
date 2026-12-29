@@ -6,7 +6,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["dashboard/**", ".github/workflows/pages.yml"]
+    paths: ["dashboard/**", "data/daily_events/**", ".github/workflows/pages.yml"]
   schedule:
     - cron: "*/30 * * * *"   # GitHub may run this late; the presence/actions runs below also trigger it
   workflow_run:
