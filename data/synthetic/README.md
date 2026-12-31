@@ -2,7 +2,7 @@
 
 | File | Table | Real or synthetic | Grain |
 |---|---|---|---|
-| `mks.csv` | חברי כנסת | **real** (from `data/mk_profile/mk_profile_k26.csv`) | one row per person (120 serving MKs + 11 the presence API also returns) |
+| `mks.csv` | חברי כנסת | **real** (from `data/mk_profile/mk_profile_k26.csv`) | one row per person (120 serving MKs + the others the presence API also returns) |
 | `presence.csv` | נוכחות | **synthetic** | one row per 5-minute poll in which the MK was in the building |
 | `actions.csv` | פעולות | **synthetic** | one row per action: הצבעה במליאה, נאום במליאה, השתתפות בוועדה, שאילתה, הצעת חוק |
 

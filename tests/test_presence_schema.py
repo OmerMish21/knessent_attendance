@@ -90,8 +90,8 @@ def test_unknown_site_id_is_logged(conn):
 
 def test_profile_seed_and_synthetic(conn):
     from knesset_pipeline.synthetic import clear, write
-    assert load_profile_seed(conn, SEED) == 131
-    assert load_profile_seed(conn, SEED) == 131  # idempotent
+    assert load_profile_seed(conn, SEED) == 134
+    assert load_profile_seed(conn, SEED) == 134  # idempotent
     assert conn.execute("SELECT mk_id FROM mk WHERE site_id = 1136").fetchone() == (30964,)
     n_current, n_bloc = conn.execute("SELECT count(*), count(bloc) FROM mk_profile WHERE is_current").fetchone()
     assert n_current == 120 and n_bloc >= 119
