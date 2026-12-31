@@ -1,7 +1,10 @@
 # MK profile snapshot — Knesset 26 (as of 2026-12-20)
 
 `mk_profile_k26.csv` (UTF-8 with BOM, opens cleanly in Excel) and `mk_profile_seed.sql` (Postgres staging table `mk_profile_seed`).
-131 rows: the 120 serving MKs plus the 11 people the presence API still returns (10 ministers who resigned their seat under the Norwegian law, and Alex Kushnir, a minister who is not an MK this term).
+134 rows: the 120 serving MKs plus 14 others: 13 ministers and deputy ministers who resigned their seat under the Norwegian law, and Alex Kushnir, a minister who is not an MK this term.
+
+**Membership update 2026-12-31** (the other rows are still as of 2026-12-20): on 2026-12-30 יאיר גולן, חמד עמאר and יורם כהן left the Knesset, and מורן זר קצנשטיין, אלוירה קוליחמן and שי פישר replaced them.
+`dashboard/build.py` prints `unknown ids [...]` when the presence API returns someone who has no row here. Such a person is left out of the dashboard until a row is added to both files.
 
 ## Sources
 | Field(s) | Source |
