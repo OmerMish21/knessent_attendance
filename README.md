@@ -2,13 +2,13 @@
 
 # לוג שליפות נתונים
 
-עודכן: **02.01.2027 11:03** (שעון ישראל). הלוג מתעדכן בערך פעם בשעה. אם עברו יותר משעתיים מאז, האיסוף האוטומטי לא רץ.
+עודכן: **02.01.2027 11:55** (שעון ישראל). הלוג מתעדכן בערך פעם בשעה. אם עברו יותר משעתיים מאז, האיסוף האוטומטי לא רץ.
 
 ## מצב המקורות
 
 | מקור | מאיפה | תדירות | שליפה אחרונה שהצליחה | הנתון האחרון שנשלף | מצב | מוצג בדשבורד |
 |---|---|---|---|---|---|---|
-| נוכחות במשכן | אתר הכנסת | אוטומטי, כל 5 דקות | 02.01.2027 10:28 | 02.01.2027 10:28 | ⚠️ לא עדכני | ⚠️ רק עד 02.01.2027 08:31 |
+| נוכחות במשכן | אתר הכנסת | אוטומטי, כל 5 דקות | 02.01.2027 11:29 | 02.01.2027 11:29 | ⚠️ לא עדכני | ⚠️ רק עד 02.01.2027 08:31 |
 | רשימת חברי הכנסת | אתר הכנסת | אוטומטי, פעם ביום | 02.01.2027 02:03 | 02.01.2027 02:03 | ✅ עדכני | לא בשימוש |
 | הצבעות במליאה | OData של הכנסת | אוטומטי, כמה פעמים ביום | 02.01.2027 08:58 | 30.12.2026 19:24 | ✅ עדכני | ⚠️ השליפה האחרונה לא נכנסה |
 | שאילתות | OData של הכנסת | אוטומטי, כמה פעמים ביום | 02.01.2027 08:58 | 30.12.2026 18:58 | ✅ עדכני | ⚠️ השליפה האחרונה לא נכנסה |
@@ -26,6 +26,17 @@
 
 | זמן | מקור | תוצאה | רשומות | פירוט |
 |---|---|---|---|---|
+| 02.01.2027 11:55 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:49 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:44 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:39 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:34 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:29 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
+| 02.01.2027 11:24 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:19 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:14 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:09 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
+| 02.01.2027 11:04 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
 | 02.01.2027 11:03 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
 | 02.01.2027 10:58 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
 | 02.01.2027 10:53 | נוכחות במשכן | ❌ נכשלה | – | giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481: |
@@ -75,16 +86,5 @@
 | 02.01.2027 07:45 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
 | 02.01.2027 07:40 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
 | 02.01.2027 07:40 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:35 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:30 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:25 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:20 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:15 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:09 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 07:04 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 06:59 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 06:54 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 06:49 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
-| 02.01.2027 06:49 | נוכחות במשכן | ✅ הצליחה | 134 | 0 נוכחים |
 
 </div>
