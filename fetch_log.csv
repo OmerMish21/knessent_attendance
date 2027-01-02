@@ -3684,6 +3684,7 @@
 2027-01-02 14:27:30,2027-01-02T12:27:30+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 14:32:39,2027-01-02T12:32:39+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 14:37:47,2027-01-02T12:37:47+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 14:41:54,2027-01-02T12:41:54+00:00,dashboard,ok,,2027-01-02T14:27:00+02:00,פורסם עם נוכחות עד 02.01 14:27
 2027-01-02 14:42:50,2027-01-02T12:42:50+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 14:47:57,2027-01-02T12:47:57+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 14:53:03,2027-01-02T12:53:03+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
@@ -3692,3 +3693,14 @@
 2027-01-02 15:08:15,2027-01-02T13:08:15+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 15:13:19,2027-01-02T13:13:19+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
 2027-01-02 15:18:25,2027-01-02T13:18:25+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:18:35,2027-01-02T13:18:35+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:23:35,2027-01-02T13:23:35+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:28:38,2027-01-02T13:28:38+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:33:45,2027-01-02T13:33:45+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:38:50,2027-01-02T13:38:50+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:43:50,2027-01-02T13:43:50+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:49:00,2027-01-02T13:49:00+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:54:08,2027-01-02T13:54:08+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 15:59:18,2027-01-02T13:59:18+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 16:04:26,2027-01-02T14:04:26+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
+2027-01-02 16:09:34,2027-01-02T14:09:34+00:00,presence,error,,,giving up on https://www.knesset.gov.il/WebSiteApi/knessetapi/MkLobby/GetMkPresent?lang=he: HTTP Error 481:
